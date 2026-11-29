@@ -2,6 +2,10 @@
 
 Sistema integral para la administración de **Órdenes de Compra (OC)**, **agendamiento de turnos de entrega** mediante un portal público para proveedores, **control de recepciones con impacto en stock** y **gestión dinámica de roles y permisos (RBAC)**.
 
+**Demo en vivo:** [https://sumini-app.vercel.app/](https://sumini-app.vercel.app/)
+
+![Vista principal de SuminiApp — Consola de Órdenes de Compra](./docs/preview.png)
+
 ---
 
 ## Características principales
@@ -101,7 +105,7 @@ cp frontend/.env.example frontend/.env
 | `PORT` | Puerto del servidor Express | `4000` |
 | `SUPABASE_URL` | URL de tu proyecto Supabase | `https://xxxx.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service Role Key (uso exclusivo en servidor) | `eyJ...` |
-| `ALLOWED_ORIGINS` | Orígenes CORS permitidos separados por coma | `http://localhost:5173,https://tu-app.vercel.app` |
+| `ALLOWED_ORIGINS` | Orígenes CORS permitidos separados por coma | `http://localhost:5173,https://sumini-app.vercel.app` |
 | `APP_TIMEZONE` | Zona horaria IANA para validación de fechas y turnos | `America/Argentina/Buenos_Aires` |
 
 **Variables del frontend (`frontend/.env`):**
@@ -165,14 +169,14 @@ cd frontend && npm run lint && npm run build
 
 ## Despliegue
 
-- **Frontend:** Listo para **Vercel** (incluye `frontend/vercel.json` con rewrite SPA para todas las rutas, incluido `/agendar/:token`). Configurar las variables `VITE_*` en el panel de Vercel.
-- **Backend:** Compatible con cualquier plataforma Node.js (Render, Railway, Fly.io, VPS). Recordar definir `ALLOWED_ORIGINS` con el dominio productivo del frontend y `APP_TIMEZONE` según la sede operativa.
+- **Frontend (producción):** Desplegado en Vercel en [https://sumini-app.vercel.app/](https://sumini-app.vercel.app/) (incluye `frontend/vercel.json` con rewrite SPA para todas las rutas, incluido `/agendar/:token`). Configurar las variables `VITE_*` en el panel de Vercel.
+- **Backend:** Compatible con cualquier plataforma Node.js (Render, Railway, Fly.io, VPS). Recordar definir `ALLOWED_ORIGINS` con el dominio productivo del frontend (`https://sumini-app.vercel.app`) y `APP_TIMEZONE` según la sede operativa.
 
 ---
 
 ## Credenciales de prueba (entorno demo)
 
-> Solo para entornos de desarrollo/pruebas. No utilizar en producción.
+> Solo para entornos de desarrollo/pruebas en [https://sumini-app.vercel.app/](https://sumini-app.vercel.app/). No utilizar en producción.
 
 - **Usuario:** `usuario@prueba.com`
 - **Contraseña:** `prueba123`

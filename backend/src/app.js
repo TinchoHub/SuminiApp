@@ -12,18 +12,29 @@ import { createPortalRouter } from './routes/portal.routes.js';
 import { createUsuariosRouter } from './routes/usuarios.routes.js';
 import { createRolesRouter } from './routes/roles.routes.js';
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://sumini-app.vercel.app'
+];
+
+function normalizeOrigin(origin) {
+  return String(origin || '').trim().replace(/\/+$/, '');
+}
+
 function parseAllowedOrigins(raw) {
-  if (!raw) return ['http://localhost:5173', 'http://127.0.0.1:5173'];
-  return String(raw)
+  if (!raw) return DEFAULT_ALLOWED_ORIGINS;
+  const parsed = String(raw)
     .split(',')
-    .map((o) => o.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
+  return parsed.length > 0 ? parsed : DEFAULT_ALLOWED_ORIGINS;
 }
 
 export function createApp({ supabaseClient, allowedOrigins, enableRateLimit = true } = {}) {
   const app = express();
   const origins = Array.isArray(allowedOrigins)
-    ? allowedOrigins
+    ? allowedOrigins.map(normalizeOrigin)
     : parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
 
   app.set('trust proxy', 1);
@@ -32,10 +43,11 @@ export function createApp({ supabaseClient, allowedOrigins, enableRateLimit = tr
     cors({
       origin(origin, callback) {
         // Permitir peticiones sin Origin (healthchecks, curl, supertest) o desde orígenes configurados
-        if (!origin || origins.includes('*') || origins.includes(origin)) {
+        const norm = normalizeOrigin(origin);
+        if (!norm || origins.includes('*') || origins.includes(norm)) {
           return callback(null, true);
         }
-        return callback(new Error(`Origen no permitido por CORS: ${origin}`));
+        return callback(null, false);
       },
       credentials: true
     })
