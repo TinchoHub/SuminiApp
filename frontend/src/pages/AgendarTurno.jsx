@@ -1,10 +1,18 @@
 // frontend/src/pages/AgendarTurno.jsx
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import {
   validarTokenProveedor,
   agendarTurnoProveedor,
-  getConfiguracionDisponibilidadPublica
+  getConfiguracionDisponibilidadPublica,
+  getDisponibilidadHorariaPublica
 } from '../services/api';
+import {
+  getTodayISO,
+  getDayOfWeekFromISO,
+  compareISODates,
+  generateHourlySlots
+} from '../utils/dates';
 import {
   IconTruck,
   IconPackage,
@@ -12,28 +20,31 @@ import {
   IconCalendar,
   IconAlert,
   IconCheck,
-  IconUser
+  IconUser,
+  IconInfo
 } from '../components/Icon';
 
+const NOMBRES_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+const DEFAULT_SLOTS = [
+  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'
+].map((hora) => ({ hora, disponibles: 1, cupos_totales: 1, habilitado: true }));
+
 export default function AgendarTurno() {
-  // Extraer token y oc de la URL (Ej: /agendar/token123?oc=UUID)
-  const pathnameParts = window.location.pathname.split('/');
-  const token = pathnameParts[pathnameParts.length - 1];
-  const urlParams = new URLSearchParams(window.location.search);
-  const ocId = urlParams.get('oc');
+  const { token } = useParams();
+  const [searchParams] = useSearchParams();
+  const ocId = searchParams.get('oc') || searchParams.get('oc_id');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [formError, setFormError] = useState(null);
   const [proveedor, setProveedor] = useState(null);
   const [oc, setOc] = useState(null);
 
-  // Configuración de disponibilidad cargada desde el backend
   const [configDisponibilidad, setConfigDisponibilidad] = useState([]);
-  const [opcionesHoras, setOpcionesHoras] = useState([
-    '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'
-  ]);
+  const [slotsDisponibles, setSlotsDisponibles] = useState(DEFAULT_SLOTS);
+  const [loadingSlots, setLoadingSlots] = useState(false);
 
-  // Formulario
   const [fechaTurno, setFechaTurno] = useState('');
   const [horaInicio, setHoraInicio] = useState('08:00');
   const [patenteVehiculo, setPatenteVehiculo] = useState('');
@@ -43,10 +54,11 @@ export default function AgendarTurno() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmado, setConfirmado] = useState(false);
 
-  // Cargar datos de la OC y la configuración de horarios permitidos
   useEffect(() => {
+    let active = true;
+
     async function inicializar() {
-      if (!token || !ocId) {
+      if (!token) {
         setError('El enlace de agendamiento es incompleto o inválido.');
         setLoading(false);
         return;
@@ -56,99 +68,149 @@ export default function AgendarTurno() {
         setLoading(true);
         setError(null);
 
-        // 1. Validar la OC con el token
         const resVal = await validarTokenProveedor(token, ocId);
+        if (!active) return;
 
         if (resVal.ok) {
           setProveedor(resVal.proveedor);
           setOc(resVal.oc);
+          if (resVal.oc?.turno_actual) {
+            setPatenteVehiculo(resVal.oc.turno_actual.patente_vehiculo || '');
+            setDatosChofer(resVal.oc.turno_actual.datos_chofer || '');
+          }
         } else {
           setError(resVal.error || 'No se pudo validar el acceso.');
-          setLoading(false);
           return;
         }
 
-        // 2. Cargar la configuración de cupos y horarios públicos
         try {
           const resConfig = await getConfiguracionDisponibilidadPublica();
-          if (resConfig.ok && Array.isArray(resConfig.data)) {
+          if (active && resConfig.ok && Array.isArray(resConfig.data)) {
             setConfigDisponibilidad(resConfig.data);
           }
-        } catch (errConfig) {
-          console.warn('No se pudo cargar la configuración de horarios, se usarán rangos por defecto.');
+        } catch {
+          // Usar horarios por defecto si no se puede leer la configuración pública
         }
-
       } catch (err) {
-        setError(err.response?.data?.error || 'El enlace ha expirado o no es válido.');
+        if (active) {
+          setError(err.response?.data?.error || 'El enlace ha expirado o no es válido.');
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     inicializar();
+    return () => {
+      active = false;
+    };
   }, [token, ocId]);
 
-  // Validar si el día seleccionado está activo y calcular los horarios permitidos
-  const handleFechaChange = (e) => {
+  const hoyStr = getTodayISO();
+
+  const handleFechaChange = async (e) => {
     const selectedDate = e.target.value;
     setAdvertenciaFecha(null);
+    setFormError(null);
 
     if (!selectedDate) {
       setFechaTurno('');
       return;
     }
 
-    // 1. Validar fecha límite de entrega de la OC
-    if (oc?.fecha_limite_entrega && selectedDate > oc.fecha_limite_entrega) {
-      setAdvertenciaFecha(`La fecha seleccionada supera la Fecha Límite de Entrega (${oc.fecha_limite_entrega}).`);
+    if (compareISODates(selectedDate, hoyStr) < 0) {
+      setAdvertenciaFecha('No se pueden agendar turnos en fechas pasadas.');
       setFechaTurno('');
       return;
     }
 
-    // 2. Obtener el número de día de la semana (0 = Domingo, 1 = Lunes, ..., 6 = Sábado)
-    const fechaObj = new Date(`${selectedDate}T00:00:00Z`);
-    const numDiaSemana = fechaObj.getUTCDay();
-    const NOMBRES_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-
-    // 3. Buscar en la configuración por dia_semana (número)
-    if (configDisponibilidad.length > 0) {
-      const configDia = configDisponibilidad.find(
-        (c) => Number(c.dia_semana) === numDiaSemana
+    if (oc?.fecha_limite_entrega && compareISODates(selectedDate, oc.fecha_limite_entrega) > 0) {
+      setAdvertenciaFecha(
+        `La fecha seleccionada supera la Fecha Límite de Entrega (${oc.fecha_limite_entrega}).`
       );
+      setFechaTurno('');
+      return;
+    }
 
-      // Si no existe o está inactivo (activo === false)
+    const numDiaSemana = getDayOfWeekFromISO(selectedDate);
+    if (numDiaSemana === null) {
+      setAdvertenciaFecha('La fecha seleccionada no es válida.');
+      setFechaTurno('');
+      return;
+    }
+
+    if (configDisponibilidad.length > 0) {
+      const configDia = configDisponibilidad.find((c) => Number(c.dia_semana) === numDiaSemana);
       if (!configDia || !configDia.activo) {
-        setAdvertenciaFecha(`Los días ${NOMBRES_DIAS[numDiaSemana]} no están habilitados para recepción de mercadería.`);
+        setAdvertenciaFecha(
+          `Los días ${NOMBRES_DIAS[numDiaSemana]} no están habilitados para recepción de mercadería.`
+        );
         setFechaTurno('');
         return;
       }
 
-      // 4. Generar la lista de horarios disponibles según el rango configurado para ese día
-      if (configDia.hora_inicio && configDia.hora_fin) {
-        const startH = parseInt(configDia.hora_inicio.split(':')[0], 10) || 8;
-        const endH = parseInt(configDia.hora_fin.split(':')[0], 10) || 17;
-
-        const horasGeneradas = [];
-        for (let h = startH; h < endH; h++) {
-          horasGeneradas.push(h < 10 ? `0${h}:00` : `${h}:00`);
-        }
-
-        if (horasGeneradas.length > 0) {
-          setOpcionesHoras(horasGeneradas);
-          setHoraInicio(horasGeneradas[0]);
-        }
-      }
+      const horasFallback = generateHourlySlots(configDia.hora_inicio, configDia.hora_fin).map(
+        (hora) => ({
+          hora,
+          disponibles: configDia.cupos_por_hora || 1,
+          cupos_totales: configDia.cupos_por_hora || 1,
+          habilitado: true
+        })
+      );
+      setSlotsDisponibles(horasFallback);
+      if (horasFallback[0]) setHoraInicio(horasFallback[0].hora);
     }
 
     setFechaTurno(selectedDate);
+
+    // Consultar disponibilidad real en tiempo real por franja horaria
+    try {
+      setLoadingSlots(true);
+      const resDisp = await getDisponibilidadHorariaPublica(selectedDate, oc?.id);
+      if (resDisp.ok && resDisp.data) {
+        const { dia_activo, cupo_diario_completo, slots } = resDisp.data;
+        if (!dia_activo) {
+          setAdvertenciaFecha(
+            `Los días ${NOMBRES_DIAS[numDiaSemana]} no están habilitados para recepción.`
+          );
+          setFechaTurno('');
+          return;
+        }
+        if (cupo_diario_completo) {
+          setAdvertenciaFecha(
+            `El día ${selectedDate} alcanzó su capacidad máxima diaria. Elegí otra fecha.`
+          );
+          setSlotsDisponibles(slots || []);
+          setHoraInicio('');
+          return;
+        }
+        if (Array.isArray(slots) && slots.length > 0) {
+          setSlotsDisponibles(slots);
+          const primerLibre = slots.find((s) => s.habilitado);
+          if (primerLibre) {
+            setHoraInicio(primerLibre.hora);
+          } else {
+            setHoraInicio('');
+            setAdvertenciaFecha(
+              `Todos los horarios del día ${selectedDate} están completos. Por favor elegí otra fecha.`
+            );
+          }
+        }
+      }
+    } catch {
+      // Si falla la consulta de cupos en vivo, la validación del backend igualmente protege al enviar
+    } finally {
+      setLoadingSlots(false);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setAdvertenciaFecha(null);
+    setFormError(null);
 
-    if (!fechaTurno || !horaInicio || !patenteVehiculo) {
-      alert('Por favor, completa todos los campos requeridos (*).');
+    if (!fechaTurno || !horaInicio || !patenteVehiculo.trim()) {
+      setFormError('Por favor, completá todos los campos requeridos (*).');
       return;
     }
 
@@ -156,36 +218,34 @@ export default function AgendarTurno() {
       setSubmitting(true);
       const payload = {
         orden_compra_id: oc.id,
+        token_acceso: token,
         fecha_turno: fechaTurno,
         hora_inicio: horaInicio,
         patente_vehiculo: patenteVehiculo.toUpperCase().trim(),
-        datos_chofer: datosChofer.trim()
+        datos_chofer: datosChofer.trim() || null
       };
 
       const res = await agendarTurnoProveedor(payload);
       if (res.ok) {
         setConfirmado(true);
       } else {
-        alert(res.error || 'Ocurrió un error al agendar el turno.');
+        setFormError(res.error || 'Ocurrió un error al agendar el turno.');
       }
     } catch (err) {
-      const msgErr = err.response?.data?.error || 'Error de conexión con el servidor.';
-      alert(msgErr);
+      setFormError(err.response?.data?.error || 'Error de conexión con el servidor.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const hoyStr = new Date().toISOString().split('T')[0];
+  const hayHorariosDisponibles = slotsDisponibles.some((s) => s.habilitado);
 
   return (
     <div style={styles.page}>
-      <Tokens />
-
       {loading && (
         <div style={styles.card}>
           <div style={styles.centerState}>
-            <div style={styles.spinner} />
+            <div className="dep-spinner" role="status" aria-label="Cargando" />
             <p style={styles.mutedText}>Verificando enlace de agendamiento…</p>
           </div>
         </div>
@@ -194,7 +254,13 @@ export default function AgendarTurno() {
       {!loading && error && (
         <div style={styles.card}>
           <div style={styles.centerState}>
-            <div style={{ ...styles.stateIcon, background: 'var(--danger-soft)', color: 'var(--danger)' }}>
+            <div
+              style={{
+                ...styles.stateIcon,
+                background: 'var(--danger-tint)',
+                color: 'var(--danger)'
+              }}
+            >
               <IconAlert size={26} />
             </div>
             <h2 style={styles.stateTitle}>Acceso inválido</h2>
@@ -206,20 +272,33 @@ export default function AgendarTurno() {
       {!loading && !error && confirmado && (
         <div style={styles.card}>
           <div style={styles.centerState}>
-            <div style={{ ...styles.stateIcon, background: 'var(--ok-soft)', color: 'var(--ok)' }}>
+            <div
+              style={{
+                ...styles.stateIcon,
+                background: 'var(--success-tint)',
+                color: 'var(--success)'
+              }}
+            >
               <IconCheck size={28} />
             </div>
             <h2 style={styles.stateTitle}>Turno solicitado con éxito</h2>
             <p style={styles.mutedText}>
-              Registramos tu solicitud de entrega para la Orden de Compra <strong>{oc?.numero_oc}</strong>.
+              Registramos tu solicitud de entrega para la Orden de Compra{' '}
+              <strong>{oc?.numero_oc}</strong>.
             </p>
           </div>
 
           <div style={styles.summaryBox}>
             <ResumenItem icon={<IconCalendar size={16} />} label="Fecha" value={fechaTurno} />
             <ResumenItem icon={<IconClock size={16} />} label="Hora estimada" value={`${horaInicio} hs`} />
-            <ResumenItem icon={<IconTruck size={16} />} label="Patente" value={patenteVehiculo.toUpperCase()} />
-            {datosChofer && <ResumenItem icon={<IconUser size={16} />} label="Chofer" value={datosChofer} />}
+            <ResumenItem
+              icon={<IconTruck size={16} />}
+              label="Patente"
+              value={patenteVehiculo.toUpperCase()}
+            />
+            {datosChofer && (
+              <ResumenItem icon={<IconUser size={16} />} label="Chofer" value={datosChofer} />
+            )}
           </div>
 
           <p style={{ ...styles.mutedText, fontSize: 13, marginTop: 20 }}>
@@ -243,6 +322,19 @@ export default function AgendarTurno() {
             </p>
           </div>
 
+          {oc?.turno_actual && (
+            <div style={styles.infoBanner}>
+              <IconInfo size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>
+                Ya existe un turno registrado para el{' '}
+                <strong>
+                  {oc.turno_actual.fecha_turno} a las {oc.turno_actual.hora_inicio?.slice(0, 5)} hs
+                </strong>{' '}
+                ({oc.turno_actual.estado}). Si enviás el formulario, se reprogramará ese turno.
+              </span>
+            </div>
+          )}
+
           {/* Resumen de la Orden de Compra */}
           <div style={styles.ocBox}>
             <div style={styles.ocHead}>
@@ -260,8 +352,7 @@ export default function AgendarTurno() {
             <ul style={styles.ocList}>
               {oc?.orden_compra_items?.map((item) => (
                 <li key={item.id} style={styles.ocListItem}>
-                  <span style={styles.sku}>{item.productos?.sku}</span>
-                  {' '}{item.productos?.descripcion}
+                  <span style={styles.sku}>{item.productos?.sku}</span> {item.productos?.descripcion}
                   <span style={styles.qty}>
                     {item.cantidad_solicitada} {item.productos?.unidad_medida || 'UNIDADES'}
                   </span>
@@ -270,18 +361,23 @@ export default function AgendarTurno() {
             </ul>
           </div>
 
-          {/* Mensaje de advertencia si elige una fecha no permitida */}
           {advertenciaFecha && (
-            <div style={styles.warning}>
+            <div style={styles.warning} role="alert">
               <IconAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
               <span>{advertenciaFecha}</span>
             </div>
           )}
 
-          {/* Formulario de Agendamiento */}
+          {formError && (
+            <div style={styles.errorBanner} role="alert">
+              <IconAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>{formError}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit}>
             <div style={styles.grid2}>
-              <div>
+              <div style={{ flex: '1 1 200px' }}>
                 <label style={styles.label}>Fecha de entrega *</label>
                 <input
                   type="date"
@@ -294,17 +390,24 @@ export default function AgendarTurno() {
                 />
               </div>
 
-              <div>
-                <label style={styles.label}>Horario estimado *</label>
+              <div style={{ flex: '1 1 200px' }}>
+                <label style={styles.label}>
+                  Horario estimado * {loadingSlots && <small>(consultando cupos...)</small>}
+                </label>
                 <select
                   value={horaInicio}
                   onChange={(e) => setHoraInicio(e.target.value)}
                   required
-                  style={{ ...styles.input, opacity: fechaTurno ? 1 : 0.55 }}
-                  disabled={!fechaTurno}
+                  style={{ ...styles.input, opacity: fechaTurno && !loadingSlots ? 1 : 0.55 }}
+                  disabled={!fechaTurno || loadingSlots || !hayHorariosDisponibles}
                 >
-                  {opcionesHoras.map((hora) => (
-                    <option key={hora} value={hora}>{hora} hs</option>
+                  {slotsDisponibles.map((slot) => (
+                    <option key={slot.hora} value={slot.hora} disabled={!slot.habilitado}>
+                      {slot.hora} hs{' '}
+                      {slot.habilitado
+                        ? `(${slot.disponibles} ${slot.disponibles === 1 ? 'cupo' : 'cupos'})`
+                        : '— Completo'}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -333,11 +436,19 @@ export default function AgendarTurno() {
               />
             </div>
 
-            <button type="submit" disabled={submitting || !fechaTurno} style={{
-              ...styles.button,
-              opacity: (submitting || !fechaTurno) ? 0.6 : 1,
-              cursor: (submitting || !fechaTurno) ? 'not-allowed' : 'pointer'
-            }}>
+            <button
+              type="submit"
+              disabled={submitting || !fechaTurno || !horaInicio || !hayHorariosDisponibles}
+              style={{
+                ...styles.button,
+                opacity:
+                  submitting || !fechaTurno || !horaInicio || !hayHorariosDisponibles ? 0.6 : 1,
+                cursor:
+                  submitting || !fechaTurno || !horaInicio || !hayHorariosDisponibles
+                    ? 'not-allowed'
+                    : 'pointer'
+              }}
+            >
               <IconCalendar size={18} />
               {submitting ? 'Reservando turno…' : 'Confirmar y agendar turno'}
             </button>
@@ -358,37 +469,10 @@ function ResumenItem({ icon, label, value }) {
   );
 }
 
-// Tokens de estilo + fuente, inyectados una sola vez (pagina publica independiente)
-function Tokens() {
-  return (
-    <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-      :root {
-        --ink: #211c17;
-        --ink-2: #4a4038;
-        --muted: #8c8172;
-        --line: #e6ded0;
-        --paper: #f5f0e6;
-        --card: #fffdf9;
-        --accent: #c2660a;
-        --accent-soft: #f6e6d0;
-        --ok: #3f6b1f;
-        --ok-soft: #e9ecdd;
-        --danger: #9c2b1f;
-        --danger-soft: #f3e0da;
-        --warn: #9a4508;
-        --warn-soft: #f6e6d0;
-      }
-      .agendar-spin { animation: agendarSpin 0.8s linear infinite; }
-      @keyframes agendarSpin { to { transform: rotate(360deg); } }
-    `}</style>
-  );
-}
-
 const styles = {
   page: {
     minHeight: '100vh',
-    background: 'var(--paper)',
+    background: 'var(--bg)',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'flex-start',
@@ -397,7 +481,7 @@ const styles = {
     color: 'var(--ink)'
   },
   card: {
-    background: 'var(--card)',
+    background: 'var(--surface)',
     borderRadius: 7,
     maxWidth: 580,
     width: '100%',
@@ -408,77 +492,165 @@ const styles = {
   header: { borderBottom: '1px solid var(--line)', paddingBottom: 20, marginBottom: 22 },
   brandRow: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 },
   brandMark: {
-    width: 40, height: 40, borderRadius: 7,
-    background: 'var(--ink)', color: 'var(--paper)',
-    display: 'flex', alignItems: 'center', justifyContent: 'center'
+    width: 40,
+    height: 40,
+    borderRadius: 7,
+    background: 'var(--ink)',
+    color: 'var(--bg)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   kicker: {
-    fontSize: 11, fontWeight: 700, color: 'var(--accent)',
-    textTransform: 'uppercase', letterSpacing: '1px'
+    fontSize: 11,
+    fontWeight: 700,
+    color: 'var(--accent)',
+    textTransform: 'uppercase',
+    letterSpacing: '1px'
   },
   title: { margin: '0 0 6px', fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' },
   mutedText: { margin: 0, color: 'var(--muted)', fontSize: 14, lineHeight: 1.5 },
-
+  infoBanner: {
+    display: 'flex',
+    gap: 8,
+    alignItems: 'flex-start',
+    padding: '12px 14px',
+    background: 'var(--info-tint)',
+    color: 'var(--info)',
+    border: '1px solid var(--info-border)',
+    borderRadius: 7,
+    marginBottom: 18,
+    fontSize: 13,
+    lineHeight: 1.45
+  },
   ocBox: {
-    background: 'var(--paper)', border: '1px solid var(--line)',
-    borderRadius: 8, padding: 16, marginBottom: 20
+    background: 'var(--bg)',
+    border: '1px solid var(--line)',
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 20
   },
   ocHead: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    gap: 10, flexWrap: 'wrap', marginBottom: 12
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    flexWrap: 'wrap',
+    marginBottom: 12
   },
   ocNumber: { fontWeight: 700, fontSize: 15, color: 'var(--ink)' },
   ocLimit: {
-    fontSize: 12, fontWeight: 600, color: 'var(--danger)',
-    background: 'var(--danger-soft)', padding: '4px 10px', borderRadius: 4
+    fontSize: 12,
+    fontWeight: 600,
+    color: 'var(--danger)',
+    background: 'var(--danger-tint)',
+    padding: '4px 10px',
+    borderRadius: 4
   },
   ocSubtitle: {
-    margin: '0 0 8px', fontSize: 11, fontWeight: 700,
-    textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--muted)'
+    margin: '0 0 8px',
+    fontSize: 11,
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+    color: 'var(--muted)'
   },
   ocList: { margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 },
   ocListItem: {
-    fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.5,
-    paddingLeft: 12, borderLeft: '2px solid var(--accent)'
+    fontSize: 13,
+    color: 'var(--ink-2)',
+    lineHeight: 1.5,
+    paddingLeft: 12,
+    borderLeft: '2px solid var(--accent)'
   },
   sku: {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontWeight: 700, color: 'var(--ink)', fontSize: 12
+    fontWeight: 700,
+    color: 'var(--ink)',
+    fontSize: 12
   },
   qty: { color: 'var(--muted)', fontWeight: 600, marginLeft: 4 },
-
   warning: {
-    display: 'flex', gap: 8, alignItems: 'flex-start',
-    padding: '12px 14px', background: 'var(--warn-soft)', color: 'var(--warn)',
-    borderRadius: 7, marginBottom: 18, fontSize: 13, fontWeight: 600, lineHeight: 1.45
+    display: 'flex',
+    gap: 8,
+    alignItems: 'flex-start',
+    padding: '12px 14px',
+    background: 'var(--accent-tint)',
+    color: 'var(--accent-strong)',
+    borderRadius: 7,
+    marginBottom: 18,
+    fontSize: 13,
+    fontWeight: 600,
+    lineHeight: 1.45
   },
-
+  errorBanner: {
+    display: 'flex',
+    gap: 8,
+    alignItems: 'flex-start',
+    padding: '12px 14px',
+    background: 'var(--danger-tint)',
+    color: 'var(--danger)',
+    border: '1px solid var(--danger-border)',
+    borderRadius: 7,
+    marginBottom: 18,
+    fontSize: 13,
+    fontWeight: 600,
+    lineHeight: 1.45
+  },
   grid2: { display: 'flex', gap: 12, marginBottom: 14, flexWrap: 'wrap' },
   label: { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 6 },
   input: {
-    width: '100%', padding: '11px 12px', borderRadius: 6,
-    border: '1px solid var(--line)', fontSize: 14, boxSizing: 'border-box',
-    fontFamily: 'inherit', color: 'var(--ink)', background: 'var(--card)', outline: 'none'
+    width: '100%',
+    padding: '11px 12px',
+    borderRadius: 6,
+    border: '1px solid var(--line)',
+    fontSize: 14,
+    boxSizing: 'border-box',
+    fontFamily: 'inherit',
+    color: 'var(--ink)',
+    background: 'var(--surface)',
+    outline: 'none'
   },
   button: {
-    width: '100%', padding: '13px', borderRadius: 7, border: 'none',
-    background: 'var(--accent)', color: '#fff', fontSize: 15, fontWeight: 700,
-    fontFamily: 'inherit', display: 'flex', alignItems: 'center',
-    justifyContent: 'center', gap: 8
+    width: '100%',
+    padding: '13px',
+    borderRadius: 7,
+    border: 'none',
+    background: 'var(--accent)',
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: 700,
+    fontFamily: 'inherit',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8
   },
-
-  centerState: { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 12, padding: '12px 0' },
-  stateIcon: { width: 56, height: 56, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  centerState: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    textAlign: 'center',
+    gap: 12,
+    padding: '12px 0'
+  },
+  stateIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 6,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   stateTitle: { margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--ink)' },
-  spinner: {
-    width: 32, height: 32, borderRadius: '50%',
-    border: '3px solid var(--line)', borderTopColor: 'var(--accent)',
-    animation: 'agendarSpin 0.8s linear infinite'
-  },
-
   summaryBox: {
-    background: 'var(--paper)', padding: 16, borderRadius: 8,
-    border: '1px solid var(--line)', display: 'grid', gap: 10, marginTop: 20
+    background: 'var(--bg)',
+    padding: 16,
+    borderRadius: 8,
+    border: '1px solid var(--line)',
+    display: 'grid',
+    gap: 10,
+    marginTop: 20
   },
   resumenItem: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 },
   resumenIcon: { color: 'var(--accent)', display: 'flex' },

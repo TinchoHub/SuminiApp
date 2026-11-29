@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { IconSearch } from './Icon';
 
 export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, disabled }) {
@@ -7,15 +7,11 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
   const [focused, setFocused] = useState(false);
   const containerRef = useRef(null);
 
-  // Inicializar texto con el SKU/Descripción actual si existe
-  useEffect(() => {
-    if (productoSeleccionadoId && productos.length > 0) {
-      const prod = productos.find((p) => p.id === productoSeleccionadoId);
-      if (prod) {
-        setQuery(`[${prod.sku}] ${prod.descripcion}`);
-      }
-    }
-  }, [productoSeleccionadoId, productos]);
+  const productoActual = productos.find((p) => p.id === productoSeleccionadoId);
+  const etiquetaActual = productoActual
+    ? `[${productoActual.sku}] ${productoActual.descripcion}`
+    : '';
+  const displayValue = isOpen ? query : etiquetaActual || query;
 
   // Cerrar desplegable al hacer clic fuera
   useEffect(() => {
@@ -28,9 +24,9 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Productos filtrados según la búsqueda por SKU o Descripción
   const productosFiltrados = productos.filter((p) => {
-    const q = query.toLowerCase();
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
     return p.sku?.toLowerCase().includes(q) || p.descripcion?.toLowerCase().includes(q);
   });
 
@@ -48,13 +44,19 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
       <input
         type="text"
         placeholder="Escribí SKU o nombre..."
-        value={query}
+        value={displayValue}
         disabled={disabled}
         onChange={(e) => {
           setQuery(e.target.value);
           setIsOpen(true);
         }}
-        onFocus={() => { setFocused(true); if (!disabled) setIsOpen(true); }}
+        onFocus={() => {
+          setFocused(true);
+          if (!disabled) {
+            setQuery('');
+            setIsOpen(true);
+          }
+        }}
         onBlur={() => setFocused(false)}
         style={{
           width: '100%',
@@ -82,12 +84,23 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
             productosFiltrados.map((prod) => (
               <div
                 key={prod.id}
-                onClick={() => handleSelect(prod)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  handleSelect(prod);
+                }}
                 style={optionStyle}
                 onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#faf2e2')}
                 onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#fffdf9')}
               >
-                <span style={{ fontWeight: 700, color: '#9a4508', fontVariantNumeric: 'tabular-nums' }}>{prod.sku}</span>
+                <span
+                  style={{
+                    fontWeight: 700,
+                    color: '#9a4508',
+                    fontVariantNumeric: 'tabular-nums'
+                  }}
+                >
+                  {prod.sku}
+                </span>
                 <span style={{ color: '#4a4038' }}> — {prod.descripcion}</span>
               </div>
             ))
@@ -115,14 +128,14 @@ const dropdownStyle = {
   left: 0,
   right: 0,
   marginTop: '6px',
-  maxHeight: '190px',
+  maxHeight: '210px',
   overflowY: 'auto',
+  overflowX: 'hidden',
   backgroundColor: '#fffdf9',
   border: '1px solid #e6ded0',
   borderRadius: '10px',
   boxShadow: '0 10px 24px rgba(16,18,22,0.10)',
-  zIndex: 100,
-  overflow: 'hidden'
+  zIndex: 100
 };
 
 const optionStyle = {

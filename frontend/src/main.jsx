@@ -1,19 +1,40 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import './styles/theme.css';
+import { ToastProvider } from './components/ToastProvider';
 import App from './App';
 import AgendarTurno from './pages/AgendarTurno';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <Routes>
-        {/* Ruta Principal: Dashboard de Compras/Depósito */}
-        <Route path="/" element={<App />} />
+async function bootstrap() {
+  // Carga condicional de polyfills solo si el navegador no soporta la API nativamente
+  if (typeof globalThis.Temporal === 'undefined') {
+    const temporalModule = await import('temporal-polyfill');
+    globalThis.Temporal = temporalModule.Temporal;
+    if (temporalModule.toTemporalInstant && !Date.prototype.toTemporalInstant) {
+      Date.prototype.toTemporalInstant = temporalModule.toTemporalInstant;
+    }
+  }
 
-        {/* Ruta Pública: Portal del Proveedor para agendar turno */}
-        <Route path="/agendar/:token" element={<AgendarTurno />} />
-      </Routes>
-    </BrowserRouter>
-  </React.StrictMode>
-);
+  if (typeof HTMLElement !== 'undefined' && !Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    await import('@oddbird/popover-polyfill');
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    <React.StrictMode>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Ruta Pública: Portal del Proveedor para agendar turno */}
+            <Route path="/agendar/:token" element={<AgendarTurno />} />
+
+            {/* Rutas autenticadas de la consola (/, /ordenes, /calendario, /catalogos, /configuracion, /usuarios) */}
+            <Route path="/*" element={<App />} />
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </React.StrictMode>
+  );
+}
+
+bootstrap();
