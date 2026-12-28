@@ -8,6 +8,8 @@ import {
   confirmarTurno,
   setUnauthorizedHandler
 } from './services/api';
+import { getTodayISO } from './utils/dates';
+import { formatNumberAR } from './utils/format';
 import { Login } from './components/Login';
 import { EstadoBadge } from './components/EstadoBadge';
 import { ModalNuevaOC } from './components/ModalNuevaOC';
@@ -37,24 +39,42 @@ import {
   IconInbox,
   IconChevron,
   IconHistory,
-  IconSend
+  IconSend,
+  IconTruck
 } from './components/Icon';
 
-const OPCIONES_ESTADO = [
-  { value: 'PENDIENTE_TURNO', label: 'Pendiente Turno' },
-  { value: 'TURNO_SOLICITADO', label: 'Turno Solicitado' },
-  { value: 'TURNO_CONFIRMADO', label: 'Turno Confirmado' },
-  { value: 'ENTREGADO_PARCIAL', label: 'Entregado Parcial' },
-  { value: 'ENTREGADO_TOTAL', label: 'Entregado Total' },
-  { value: 'ANULADA', label: 'Anulada' }
-];
-
-const ESTADOS_ACTIVOS_DEFECTO = [
-  'PENDIENTE_TURNO',
-  'TURNO_SOLICITADO',
-  'TURNO_CONFIRMADO',
-  'ENTREGADO_PARCIAL',
-  'ENTREGADO_TOTAL'
+const FILTROS_RAPIDOS = [
+  {
+    id: 'TODOS',
+    label: 'Todos',
+    estados: [
+      'PENDIENTE_TURNO',
+      'TURNO_SOLICITADO',
+      'TURNO_CONFIRMADO',
+      'ENTREGADO_PARCIAL',
+      'ENTREGADO_TOTAL'
+    ]
+  },
+  {
+    id: 'PENDIENTES',
+    label: 'Pendientes',
+    estados: ['PENDIENTE_TURNO', 'TURNO_SOLICITADO']
+  },
+  {
+    id: 'CONFIRMADOS',
+    label: 'Confirmados',
+    estados: ['TURNO_CONFIRMADO']
+  },
+  {
+    id: 'RECEPCIONADOS',
+    label: 'Recepcionados',
+    estados: ['ENTREGADO_PARCIAL', 'ENTREGADO_TOTAL']
+  },
+  {
+    id: 'ANULADAS',
+    label: 'Anuladas',
+    estados: ['ANULADA']
+  }
 ];
 
 const PAGE_SIZE = 15;
@@ -113,6 +133,16 @@ function normalizarEstado(estado) {
   return estado;
 }
 
+function obtenerTurnoDeOC(oc) {
+  if (Array.isArray(oc?.turnos) && oc.turnos.length > 0) {
+    return oc.turnos[oc.turnos.length - 1];
+  }
+  if (oc?.turnos && typeof oc.turnos === 'object' && !Array.isArray(oc.turnos)) {
+    return oc.turnos;
+  }
+  return null;
+}
+
 export default function App() {
   const location = useLocation();
   const { notify } = useToast();
@@ -129,7 +159,7 @@ export default function App() {
   const [error, setError] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [estadosSeleccionados, setEstadosSeleccionados] = useState(ESTADOS_ACTIVOS_DEFECTO);
+  const [filtroRapidoId, setFiltroRapidoId] = useState('TODOS');
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [sortField, setSortField] = useState('fecha_emision');
@@ -293,21 +323,44 @@ export default function App() {
     setCurrentPage(1);
   };
 
-  const toggleEstadoFiltro = (estadoValue) => {
-    setEstadosSeleccionados((prev) =>
-      prev.includes(estadoValue)
-        ? prev.filter((e) => e !== estadoValue)
-        : [...prev, estadoValue]
-    );
-    setCurrentPage(1);
-  };
+  // KPIs calculados dinámicamente sobre todas las órdenes cargadas (no solo las visibles)
+  // con "hoy" resuelto en zona horaria America/Argentina/Buenos_Aires
+  const kpis = useMemo(() => {
+    const hoyISO = getTodayISO('America/Argentina/Buenos_Aires');
+    const totalOrdenes = ordenes.length;
+    let turnosConfirmados = 0;
+    let pendientesAgendar = 0;
+    let recepcionesHoy = 0;
+
+    for (const oc of ordenes) {
+      const est = normalizarEstado(oc.estado);
+      if (est === 'TURNO_CONFIRMADO') {
+        turnosConfirmados += 1;
+      }
+      if (est === 'PENDIENTE_TURNO') {
+        pendientesAgendar += 1;
+      }
+      const turno = obtenerTurnoDeOC(oc);
+      if (est !== 'ANULADA' && turno?.fecha_turno === hoyISO && turno?.estado !== 'CANCELADO') {
+        recepcionesHoy += 1;
+      }
+    }
+
+    return { totalOrdenes, turnosConfirmados, pendientesAgendar, recepcionesHoy };
+  }, [ordenes]);
+
+  const filtroActivoObj = useMemo(
+    () => FILTROS_RAPIDOS.find((f) => f.id === filtroRapidoId) || FILTROS_RAPIDOS[0],
+    [filtroRapidoId]
+  );
 
   const ordenesFiltradasYOrdenadas = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
+    const estadosPermitidos = filtroActivoObj.estados;
 
     const filtradas = ordenes.filter((oc) => {
       const estadoActual = normalizarEstado(oc.estado);
-      if (!estadosSeleccionados.includes(estadoActual)) return false;
+      if (!estadosPermitidos.includes(estadoActual)) return false;
 
       if (query !== '') {
         const numeroOcMatch = oc.numero_oc?.toLowerCase().includes(query);
@@ -330,7 +383,7 @@ export default function App() {
       if (valA > valB) return sortDir === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [ordenes, estadosSeleccionados, searchTerm, sortField, sortDir]);
+  }, [ordenes, filtroActivoObj, searchTerm, sortField, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(ordenesFiltradasYOrdenadas.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -390,11 +443,9 @@ export default function App() {
   if (checkingAuth) {
     return (
       <div className="dep-splash">
-        <div className="dep-sidebar-mark">
-          <IconPackage size={26} />
-        </div>
+        <img src="/ocasa-logo.svg" alt="OCASA" style={{ height: 34, objectFit: 'contain' }} />
         <div className="dep-spinner" role="status" aria-label="Cargando" />
-        <p>Cargando aplicación...</p>
+        <p style={{ margin: 0, fontSize: 13.5 }}>Cargando SuminiApp...</p>
       </div>
     );
   }
@@ -412,7 +463,6 @@ export default function App() {
 
   const rol = userPerfil?.rol || 'SIN_ROL';
   const nombreUsuario = userPerfil?.nombre || session.user.email;
-  const inicial = (nombreUsuario || '?').trim().charAt(0);
 
   const tabsVisibles = TABS.filter((t) => tienePermiso(t.permiso));
   const currentTab =
@@ -421,51 +471,65 @@ export default function App() {
 
   return (
     <div className="dep-shell">
-      <aside className="dep-sidebar">
-        <div className="dep-sidebar-brand">
-          <div className="dep-sidebar-mark">
-            <IconPackage size={19} />
+      {/* Cabecera superior blanca OCASA */}
+      <header className="dep-topbar">
+        <div className="dep-topbar-inner">
+          <div className="dep-brand-group">
+            <img src="/ocasa-logo.svg" alt="OCASA" className="dep-brand-logo" />
+            <div className="dep-brand-divider" aria-hidden="true" />
+            <div className="dep-brand-titles">
+              <h1 className="dep-brand-title">SuminiApp · Control de Depósito</h1>
+              <p className="dep-brand-subtitle">
+                <span>{nombreUsuario}</span>
+                <span className="dep-role-pill">{rol}</span>
+              </p>
+            </div>
           </div>
-          <div>
-            <h1>Control de Depósito</h1>
-            <span>Consola logística</span>
+
+          <div className="dep-topbar-actions">
+            {tienePermiso('ORDENES_CREAR') && (
+              <button
+                type="button"
+                className="dep-btn dep-btn-primary"
+                onClick={() => setIsModalNuevaOpen(true)}
+              >
+                <IconPlus size={15} /> Nueva OC
+              </button>
+            )}
+
+            {tienePermiso('ORDENES_VER') && (
+              <button type="button" className="dep-btn" onClick={fetchOrdenes} disabled={loading}>
+                <IconRefresh size={15} /> Actualizar
+              </button>
+            )}
+
+            <button type="button" className="dep-btn dep-btn-logout" onClick={handleLogout}>
+              <IconLogout size={15} /> Salir
+            </button>
           </div>
         </div>
+      </header>
 
-        <nav className="dep-nav" aria-label="Navegación principal">
-          <div className="dep-nav-label">Navegación</div>
+      {/* Navegación por pestañas */}
+      <nav className="dep-tabsbar" aria-label="Navegación principal">
+        <div className="dep-tabs-inner">
           {tabsVisibles.map((t) => {
             const TabIcon = t.icon;
             return (
               <NavLink
                 key={t.id}
                 to={t.path}
-                className={({ isActive }) => `dep-navitem ${isActive ? 'active' : ''}`}
+                className={({ isActive }) => `dep-tabitem ${isActive ? 'active' : ''}`}
               >
-                <TabIcon size={17} /> {t.label}
+                <TabIcon size={16} />
+                <span>{t.label}</span>
               </NavLink>
             );
           })}
-        </nav>
-
-        <div className="dep-sidebar-user">
-          <div className="dep-user-avatar">{inicial}</div>
-          <div className="dep-user-meta">
-            <div className="dep-user-name">{nombreUsuario}</div>
-            <div className="dep-user-role">{rol}</div>
-          </div>
-          <button
-            type="button"
-            className="dep-iconbtn"
-            onClick={handleLogout}
-            title="Cerrar sesión"
-            aria-label="Cerrar sesión"
-          >
-            <IconLogout size={15} />
-          </button>
         </div>
-      </aside>
+      </nav>
 
+      {/* Contenido principal */}
       <main className="dep-main">
         <div className="dep-app">
           <div className="dep-pageheader">
@@ -473,24 +537,6 @@ export default function App() {
               <h2>{currentTab?.title}</h2>
               <p>{currentTab?.sub}</p>
             </div>
-
-            {currentTab?.id === 'ORDENES' && (
-              <div className="dep-actions">
-                {tienePermiso('ORDENES_CREAR') && (
-                  <button
-                    type="button"
-                    className="dep-btn dep-btn-accent"
-                    onClick={() => setIsModalNuevaOpen(true)}
-                  >
-                    <IconPlus /> Nueva OC
-                  </button>
-                )}
-
-                <button type="button" className="dep-btn" onClick={fetchOrdenes}>
-                  <IconRefresh /> Actualizar
-                </button>
-              </div>
-            )}
           </div>
 
           <Routes>
@@ -501,10 +547,65 @@ export default function App() {
               element={
                 tienePermiso('ORDENES_VER') ? (
                   <>
+                    {/* Fila de 4 tarjetas KPI */}
+                    <section className="dep-kpi-grid" aria-label="Indicadores de órdenes de compra">
+                      <article className="dep-kpi-card">
+                        <div className="dep-kpi-head">
+                          <span className="dep-kpi-label">Total Órdenes</span>
+                          <span className="dep-kpi-icon">
+                            <IconClipboard size={15} />
+                          </span>
+                        </div>
+                        <div className="dep-kpi-value">{formatNumberAR(kpis.totalOrdenes)}</div>
+                        <span className="dep-kpi-note">Total de órdenes registradas</span>
+                      </article>
+
+                      <article className="dep-kpi-card">
+                        <div className="dep-kpi-head">
+                          <span className="dep-kpi-label">Turnos Confirmados</span>
+                          <span className="dep-kpi-icon dep-kpi-icon--green">
+                            <IconCheck size={15} />
+                          </span>
+                        </div>
+                        <div className="dep-kpi-value">
+                          {formatNumberAR(kpis.turnosConfirmados)}
+                        </div>
+                        <span className="dep-kpi-note">
+                          <span className="dep-kpi-dot" aria-hidden="true" />
+                          Listos para recepción en muelle
+                        </span>
+                      </article>
+
+                      <article className="dep-kpi-card dep-kpi-card--pending">
+                        <div className="dep-kpi-head">
+                          <span className="dep-kpi-label">Pendientes de Agendar</span>
+                          <span className="dep-kpi-icon dep-kpi-icon--orange">
+                            <IconClock size={15} />
+                          </span>
+                        </div>
+                        <div className="dep-kpi-value dep-kpi-value--pending">
+                          {formatNumberAR(kpis.pendientesAgendar)}
+                        </div>
+                        <span className="dep-kpi-note">Requieren turno del proveedor</span>
+                      </article>
+
+                      <article className="dep-kpi-card">
+                        <div className="dep-kpi-head">
+                          <span className="dep-kpi-label">Recepciones Hoy</span>
+                          <span className="dep-kpi-icon">
+                            <IconTruck size={15} />
+                          </span>
+                        </div>
+                        <div className="dep-kpi-value">{formatNumberAR(kpis.recepcionesHoy)}</div>
+                        <span className="dep-kpi-note">Turnos programados para hoy</span>
+                      </article>
+                    </section>
+
+                    {/* Barra de búsqueda y filtros rápidos */}
                     <div className="dep-toolbar">
                       <div className="dep-toolbar-row">
                         <div className="dep-search">
-                          <IconSearch />
+                          <IconSearch size={16} />
                           <input
                             type="text"
                             placeholder="Buscar por N° OC, Proveedor o SKU..."
@@ -516,65 +617,71 @@ export default function App() {
                           />
                         </div>
 
-                        <label className="dep-date-filter">
-                          Desde
-                          <input
-                            type="date"
-                            value={fechaDesde}
-                            onChange={(e) => {
-                              setFechaDesde(e.target.value);
-                              setCurrentPage(1);
-                            }}
-                          />
-                        </label>
-
-                        <label className="dep-date-filter">
-                          Hasta
-                          <input
-                            type="date"
-                            value={fechaHasta}
-                            onChange={(e) => {
-                              setFechaHasta(e.target.value);
-                              setCurrentPage(1);
-                            }}
-                          />
-                        </label>
-
-                        {(fechaDesde || fechaHasta) && (
-                          <button
-                            type="button"
-                            className="dep-abtn"
-                            onClick={() => {
-                              setFechaDesde('');
-                              setFechaHasta('');
-                            }}
-                          >
-                            Limpiar fechas
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="dep-toolbar-row">
-                        <div className="dep-filter-chips" role="group" aria-label="Filtrar por estado">
-                          {OPCIONES_ESTADO.map((opt) => {
-                            const active = estadosSeleccionados.includes(opt.value);
+                        <div className="dep-filter-chips" role="group" aria-label="Filtros rápidos">
+                          {FILTROS_RAPIDOS.map((filtro) => {
+                            const active = filtroRapidoId === filtro.id;
                             return (
                               <button
-                                key={opt.value}
+                                key={filtro.id}
                                 type="button"
                                 className={`dep-chip ${active ? 'active' : ''}`}
-                                onClick={() => toggleEstadoFiltro(opt.value)}
+                                onClick={() => {
+                                  setFiltroRapidoId(filtro.id);
+                                  setCurrentPage(1);
+                                }}
                                 aria-pressed={active}
                               >
-                                {opt.label}
+                                {filtro.label}
                               </button>
                             );
                           })}
                         </div>
+                      </div>
+
+                      <div className="dep-toolbar-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                          <label className="dep-date-filter">
+                            Desde
+                            <input
+                              type="date"
+                              value={fechaDesde}
+                              onChange={(e) => {
+                                setFechaDesde(e.target.value);
+                                setCurrentPage(1);
+                              }}
+                            />
+                          </label>
+
+                          <label className="dep-date-filter">
+                            Hasta
+                            <input
+                              type="date"
+                              value={fechaHasta}
+                              onChange={(e) => {
+                                setFechaHasta(e.target.value);
+                                setCurrentPage(1);
+                              }}
+                            />
+                          </label>
+
+                          {(fechaDesde || fechaHasta) && (
+                            <button
+                              type="button"
+                              className="dep-abtn"
+                              onClick={() => {
+                                setFechaDesde('');
+                                setFechaHasta('');
+                              }}
+                            >
+                              Limpiar fechas
+                            </button>
+                          )}
+                        </div>
 
                         <div className="dep-count">
-                          Mostrando <strong>{ordenesFiltradasYOrdenadas.length}</strong> de{' '}
-                          <strong>{ordenes.length}</strong> OCs
+                          Mostrando{' '}
+                          <strong>{formatNumberAR(ordenesFiltradasYOrdenadas.length)}</strong> de{' '}
+                          <strong>{formatNumberAR(ordenes.length)}</strong> OCs
                         </div>
                       </div>
                     </div>
@@ -588,7 +695,12 @@ export default function App() {
 
                     {!loading && !error && (
                       <>
-                        <div className="dep-table-wrap">
+                        <div
+                          className="dep-table-wrap"
+                          tabIndex={0}
+                          role="region"
+                          aria-label="Tabla de Órdenes de Compra"
+                        >
                           <table className="dep-table">
                             <thead>
                               <tr>
@@ -636,17 +748,7 @@ export default function App() {
                                 </tr>
                               ) : (
                                 ordenesPaginadas.map((oc) => {
-                                  let turno = null;
-                                  if (Array.isArray(oc.turnos) && oc.turnos.length > 0) {
-                                    turno = oc.turnos[oc.turnos.length - 1];
-                                  } else if (
-                                    oc.turnos &&
-                                    typeof oc.turnos === 'object' &&
-                                    !Array.isArray(oc.turnos)
-                                  ) {
-                                    turno = oc.turnos;
-                                  }
-
+                                  const turno = obtenerTurnoDeOC(oc);
                                   const items = oc.orden_compra_items || [];
                                   const fEmision =
                                     oc.fecha_emision || oc.created_at?.split('T')[0] || 'N/A';
@@ -684,8 +786,8 @@ export default function App() {
                                           <div key={item.id} className="dep-item">
                                             <span>{item.productos?.sku}</span>
                                             <strong>
-                                              {item.cantidad_recibida || 0} /{' '}
-                                              {item.cantidad_solicitada}
+                                              {formatNumberAR(item.cantidad_recibida || 0)} /{' '}
+                                              {formatNumberAR(item.cantidad_solicitada)}
                                             </strong>
                                           </div>
                                         ))}
@@ -720,7 +822,7 @@ export default function App() {
                                                 className="dep-abtn"
                                                 onClick={() => setSelectedOcEditar(oc)}
                                               >
-                                                <IconEdit size={13} /> Editar
+                                                <IconEdit size={13} /> Detalles
                                               </button>
                                               <button
                                                 type="button"
@@ -733,7 +835,7 @@ export default function App() {
                                                   </>
                                                 ) : (
                                                   <>
-                                                    <IconLink size={13} /> Link
+                                                    <IconLink size={13} /> Enlace
                                                   </>
                                                 )}
                                               </button>
@@ -741,7 +843,7 @@ export default function App() {
                                                 <a
                                                   href={mailtoHref}
                                                   className="dep-abtn"
-                                                  title="Enviar link por email al proveedor"
+                                                  title="Enviar enlace por email al proveedor"
                                                   aria-label={`Enviar enlace por correo para ${oc.numero_oc}`}
                                                 >
                                                   <IconSend size={13} />
@@ -768,7 +870,7 @@ export default function App() {
                                             tienePermiso('RECEPCION_MERCADERIA') && (
                                               <button
                                                 type="button"
-                                                className="dep-abtn dep-abtn-success"
+                                                className="dep-abtn dep-abtn-primary"
                                                 onClick={() => setSelectedOcRecepcion(oc)}
                                               >
                                                 <IconPackage size={13} /> Recibir
@@ -799,7 +901,8 @@ export default function App() {
                         {totalPages > 1 && (
                           <div className="dep-pagination">
                             <span>
-                              Página <strong>{safePage}</strong> de <strong>{totalPages}</strong>
+                              Página <strong>{formatNumberAR(safePage)}</strong> de{' '}
+                              <strong>{formatNumberAR(totalPages)}</strong>
                             </span>
                             <div style={{ display: 'flex', gap: '8px' }}>
                               <button
@@ -902,6 +1005,17 @@ export default function App() {
           />
         </div>
       </main>
+
+      {/* Pie de página compacto con logo OCASA */}
+      <footer className="dep-footer">
+        <div className="dep-footer-inner">
+          <div className="dep-footer-brand">
+            <img src="/ocasa-logo.svg" alt="OCASA" className="dep-footer-logo" />
+            <span>SuminiApp · Control de Depósito y Compras</span>
+          </div>
+          <span>Operaciones Logísticas</span>
+        </div>
+      </footer>
     </div>
   );
 }

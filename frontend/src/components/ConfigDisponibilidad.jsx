@@ -136,8 +136,8 @@ export function ConfigDisponibilidad() {
                   <tr
                     key={row.dia_semana}
                     style={{
-                      borderBottom: '1px solid #f1ebe0',
-                      backgroundColor: row.activo ? '#fffdf9' : '#f7f2e8'
+                      borderBottom: '1px solid #E2E9EA',
+                      backgroundColor: row.activo ? '#FFFFFF' : '#EFEFEF'
                     }}
                   >
                     <td style={tdStyle}>
@@ -145,10 +145,10 @@ export function ConfigDisponibilidad() {
                         type="checkbox"
                         checked={row.activo}
                         onChange={(e) => handleChange(row.dia_semana, 'activo', e.target.checked)}
-                        style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#c2660a' }}
+                        style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#0099A8' }}
                       />
                     </td>
-                    <td style={{ ...tdStyle, fontWeight: 700, color: row.activo ? '#211c17' : '#a89c88' }}>
+                    <td style={{ ...tdStyle, fontWeight: 700, color: row.activo ? '#15272B' : '#5A6E73' }}>
                       {row.nombre_dia}
                     </td>
                     <td style={tdStyle}>
@@ -207,68 +207,67 @@ export function ConfigDisponibilidad() {
   );
 }
 
-const FONT = "'Inter', system-ui, sans-serif";
+const FONT = 'var(--font)';
 const headingStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '9px',
   margin: 0,
-  color: '#211c17',
-  fontSize: '20px',
-  fontWeight: 800,
+  color: '#056572',
+  fontSize: '18px',
+  fontWeight: 700,
   letterSpacing: '-0.01em'
 };
-const subheadingStyle = { margin: '6px 0 0', color: '#8c8172', fontSize: '14px' };
-const loadingStyle = { color: '#8c8172', fontSize: '14px' };
+const subheadingStyle = { margin: '6px 0 0', color: '#5A6E73', fontSize: '13.5px' };
+const loadingStyle = { color: '#5A6E73', fontSize: '14px' };
 const alertErrorStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '9px',
   padding: '12px 16px',
-  backgroundColor: '#f3e0da',
-  color: '#9c2b1f',
-  border: '1px solid #e6c4b8',
-  borderRadius: '10px',
+  backgroundColor: 'var(--danger-tint)',
+  color: 'var(--danger)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '9px',
   marginBottom: '20px',
   fontSize: '13.5px',
   fontWeight: 500
 };
 const cardStyle = {
-  backgroundColor: '#fffdf9',
-  border: '1px solid #e6ded0',
-  borderRadius: '12px',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px',
   overflowX: 'auto',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)'
+  boxShadow: 'var(--shadow-sm)'
 };
 const thStyle = {
-  padding: '13px 16px',
-  backgroundColor: '#f5f0e6',
-  color: '#8c8172',
-  fontSize: '11px',
+  padding: '12px 16px',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
+  fontSize: '14px',
   fontWeight: 700,
-  letterSpacing: '0.05em',
-  textTransform: 'uppercase',
-  borderBottom: '1px solid #e6ded0'
+  borderBottom: '1px solid #056572'
 };
-const tdStyle = { padding: '14px 16px', fontSize: '14px', color: '#4a4038' };
+const tdStyle = { padding: '13px 16px', fontSize: '14px', color: '#15272B' };
 const inputStyle = {
   padding: '8px 10px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#211c17',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none'
 };
 const submitBtnStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '7px',
-  backgroundColor: '#211c17',
-  color: '#fffdf9',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
   border: 'none',
-  padding: '11px 20px',
-  borderRadius: '9px',
+  padding: '10px 18px',
+  borderRadius: '8px',
   fontSize: '14px',
   fontWeight: 700,
   cursor: 'pointer',

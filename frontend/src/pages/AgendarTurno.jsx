@@ -13,6 +13,7 @@ import {
   compareISODates,
   generateHourlySlots
 } from '../utils/dates';
+import { formatNumberAR } from '../utils/format';
 import {
   IconTruck,
   IconPackage,
@@ -27,7 +28,15 @@ import {
 const NOMBRES_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 const DEFAULT_SLOTS = [
-  '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'
+  '08:00',
+  '09:00',
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00'
 ].map((hora) => ({ hora, disponibles: 1, cupos_totales: 1, habilitado: true }));
 
 export default function AgendarTurno() {
@@ -242,17 +251,25 @@ export default function AgendarTurno() {
 
   return (
     <div style={styles.page}>
-      {loading && (
-        <div style={styles.card}>
+      <div style={styles.card}>
+        {/* Cabecera corporativa OCASA en la tarjeta central */}
+        <div style={styles.brandHeader}>
+          <img
+            src="/ocasa-logo.svg"
+            alt="OCASA"
+            style={{ height: 28, width: 'auto', objectFit: 'contain', display: 'block' }}
+          />
+          <span style={styles.kicker}>Portal del Proveedor</span>
+        </div>
+
+        {loading && (
           <div style={styles.centerState}>
             <div className="dep-spinner" role="status" aria-label="Cargando" />
             <p style={styles.mutedText}>Verificando enlace de agendamiento…</p>
           </div>
-        </div>
-      )}
+        )}
 
-      {!loading && error && (
-        <div style={styles.card}>
+        {!loading && error && (
           <div style={styles.centerState}>
             <div
               style={{
@@ -266,120 +283,117 @@ export default function AgendarTurno() {
             <h2 style={styles.stateTitle}>Acceso inválido</h2>
             <p style={styles.mutedText}>{error}</p>
           </div>
-        </div>
-      )}
+        )}
 
-      {!loading && !error && confirmado && (
-        <div style={styles.card}>
-          <div style={styles.centerState}>
-            <div
-              style={{
-                ...styles.stateIcon,
-                background: 'var(--success-tint)',
-                color: 'var(--success)'
-              }}
-            >
-              <IconCheck size={28} />
-            </div>
-            <h2 style={styles.stateTitle}>Turno solicitado con éxito</h2>
-            <p style={styles.mutedText}>
-              Registramos tu solicitud de entrega para la Orden de Compra{' '}
-              <strong>{oc?.numero_oc}</strong>.
-            </p>
-          </div>
-
-          <div style={styles.summaryBox}>
-            <ResumenItem icon={<IconCalendar size={16} />} label="Fecha" value={fechaTurno} />
-            <ResumenItem icon={<IconClock size={16} />} label="Hora estimada" value={`${horaInicio} hs`} />
-            <ResumenItem
-              icon={<IconTruck size={16} />}
-              label="Patente"
-              value={patenteVehiculo.toUpperCase()}
-            />
-            {datosChofer && (
-              <ResumenItem icon={<IconUser size={16} />} label="Chofer" value={datosChofer} />
-            )}
-          </div>
-
-          <p style={{ ...styles.mutedText, fontSize: 13, marginTop: 20 }}>
-            El equipo de depósito confirmará la recepción a la brevedad. Podés cerrar esta ventana.
-          </p>
-        </div>
-      )}
-
-      {!loading && !error && !confirmado && (
-        <div style={styles.card}>
-          <div style={styles.header}>
-            <div style={styles.brandRow}>
-              <div style={styles.brandMark}>
-                <IconTruck size={20} />
+        {!loading && !error && confirmado && (
+          <>
+            <div style={styles.centerState}>
+              <div
+                style={{
+                  ...styles.stateIcon,
+                  background: 'var(--success-tint)',
+                  color: 'var(--success)'
+                }}
+              >
+                <IconCheck size={28} />
               </div>
-              <span style={styles.kicker}>Portal de Proveedores</span>
+              <h2 style={styles.stateTitle}>Turno solicitado con éxito</h2>
+              <p style={styles.mutedText}>
+                Registramos tu solicitud de entrega para la Orden de Compra{' '}
+                <strong style={{ color: 'var(--calypso-d)' }}>{oc?.numero_oc}</strong>.
+              </p>
             </div>
-            <h1 style={styles.title}>Agendar turno de entrega</h1>
-            <p style={styles.mutedText}>
-              Proveedor: <strong style={{ color: 'var(--ink)' }}>{proveedor?.nombre}</strong>
+
+            <div style={styles.summaryBox}>
+              <ResumenItem icon={<IconCalendar size={16} />} label="Fecha" value={fechaTurno} />
+              <ResumenItem icon={<IconClock size={16} />} label="Franja horaria" value={`${horaInicio} hs`} />
+              <ResumenItem
+                icon={<IconTruck size={16} />}
+                label="Patente"
+                value={patenteVehiculo.toUpperCase()}
+              />
+              {datosChofer && (
+                <ResumenItem icon={<IconUser size={16} />} label="Chofer" value={datosChofer} />
+              )}
+            </div>
+
+            <p style={{ ...styles.mutedText, fontSize: 13, marginTop: 20, textAlign: 'center' }}>
+              El equipo de depósito confirmará la recepción a la brevedad. Podés cerrar esta ventana.
             </p>
-          </div>
+          </>
+        )}
 
-          {oc?.turno_actual && (
-            <div style={styles.infoBanner}>
-              <IconInfo size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>
-                Ya existe un turno registrado para el{' '}
-                <strong>
-                  {oc.turno_actual.fecha_turno} a las {oc.turno_actual.hora_inicio?.slice(0, 5)} hs
-                </strong>{' '}
-                ({oc.turno_actual.estado}). Si enviás el formulario, se reprogramará ese turno.
-              </span>
-            </div>
-          )}
-
-          {/* Resumen de la Orden de Compra */}
-          <div style={styles.ocBox}>
-            <div style={styles.ocHead}>
-              <span style={styles.ocNumber}>
-                <IconPackage size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />
-                OC {oc?.numero_oc}
-              </span>
-              <span style={styles.ocLimit}>
-                <IconClock size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-                Entrega límite: {oc?.fecha_limite_entrega || 'No especificada'}
-              </span>
+        {!loading && !error && !confirmado && (
+          <>
+            <div style={styles.header}>
+              <h1 style={styles.title}>Agendar turno de entrega</h1>
+              <p style={styles.mutedText}>
+                Proveedor: <strong style={{ color: 'var(--ink)' }}>{proveedor?.nombre}</strong>
+              </p>
             </div>
 
-            <p style={styles.ocSubtitle}>Detalle de insumos solicitados</p>
-            <ul style={styles.ocList}>
-              {oc?.orden_compra_items?.map((item) => (
-                <li key={item.id} style={styles.ocListItem}>
-                  <span style={styles.sku}>{item.productos?.sku}</span> {item.productos?.descripcion}
-                  <span style={styles.qty}>
-                    {item.cantidad_solicitada} {item.productos?.unidad_medida || 'UNIDADES'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            {oc?.turno_actual && (
+              <div style={styles.infoBanner}>
+                <IconInfo size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>
+                  Ya existe un turno registrado para el{' '}
+                  <strong>
+                    {oc.turno_actual.fecha_turno} a las {oc.turno_actual.hora_inicio?.slice(0, 5)} hs
+                  </strong>{' '}
+                  ({oc.turno_actual.estado}). Si enviás el formulario, se reprogramará ese turno.
+                </span>
+              </div>
+            )}
 
-          {advertenciaFecha && (
-            <div style={styles.warning} role="alert">
-              <IconAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{advertenciaFecha}</span>
+            {/* Resumen de la Orden de Compra */}
+            <div style={styles.ocBox}>
+              <div style={styles.ocHead}>
+                <span style={styles.ocNumber}>
+                  <IconPackage size={16} style={{ verticalAlign: '-3px', marginRight: 6 }} />
+                  OC {oc?.numero_oc}
+                </span>
+                <span style={styles.ocLimit}>
+                  <IconClock size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                  Entrega límite: {oc?.fecha_limite_entrega || 'No especificada'}
+                </span>
+              </div>
+
+              <p style={styles.ocSubtitle}>Detalle de insumos solicitados</p>
+              <ul style={styles.ocList}>
+                {oc?.orden_compra_items?.map((item) => (
+                  <li key={item.id} style={styles.ocListItem}>
+                    <span style={styles.sku}>{item.productos?.sku}</span>{' '}
+                    {item.productos?.descripcion}
+                    <span style={styles.qty}>
+                      {formatNumberAR(item.cantidad_solicitada)}{' '}
+                      {item.productos?.unidad_medida || 'UNIDADES'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
-          )}
 
-          {formError && (
-            <div style={styles.errorBanner} role="alert">
-              <IconAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{formError}</span>
-            </div>
-          )}
+            {advertenciaFecha && (
+              <div style={styles.warning} role="alert">
+                <IconAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>{advertenciaFecha}</span>
+              </div>
+            )}
 
-          <form onSubmit={handleSubmit}>
-            <div style={styles.grid2}>
-              <div style={{ flex: '1 1 200px' }}>
-                <label style={styles.label}>Fecha de entrega *</label>
+            {formError && (
+              <div style={styles.errorBanner} role="alert">
+                <IconAlert size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit}>
+              <div style={{ marginBottom: 16 }}>
+                <label htmlFor="portal-fecha" style={styles.label}>
+                  Fecha de entrega *
+                </label>
                 <input
+                  id="portal-fecha"
                   type="date"
                   min={hoyStr}
                   max={oc?.fecha_limite_entrega || undefined}
@@ -390,71 +404,113 @@ export default function AgendarTurno() {
                 />
               </div>
 
-              <div style={{ flex: '1 1 200px' }}>
+              <div style={{ marginBottom: 18 }}>
                 <label style={styles.label}>
-                  Horario estimado * {loadingSlots && <small>(consultando cupos...)</small>}
+                  Franja horaria *{' '}
+                  {loadingSlots && (
+                    <small style={{ color: 'var(--calypso-d)', fontWeight: 600 }}>
+                      (consultando cupos…)
+                    </small>
+                  )}
                 </label>
-                <select
-                  value={horaInicio}
-                  onChange={(e) => setHoraInicio(e.target.value)}
-                  required
-                  style={{ ...styles.input, opacity: fechaTurno && !loadingSlots ? 1 : 0.55 }}
-                  disabled={!fechaTurno || loadingSlots || !hayHorariosDisponibles}
-                >
-                  {slotsDisponibles.map((slot) => (
-                    <option key={slot.hora} value={slot.hora} disabled={!slot.habilitado}>
-                      {slot.hora} hs{' '}
-                      {slot.habilitado
-                        ? `(${slot.disponibles} ${slot.disponibles === 1 ? 'cupo' : 'cupos'})`
-                        : '— Completo'}
-                    </option>
-                  ))}
-                </select>
+
+                {!fechaTurno ? (
+                  <div style={styles.slotPlaceholder}>
+                    Seleccioná primero una fecha de entrega para ver las franjas horarias disponibles.
+                  </div>
+                ) : (
+                  <div style={styles.slotsGrid} role="radiogroup" aria-label="Franja horaria">
+                    {slotsDisponibles.map((slot) => {
+                      const isSelected = horaInicio === slot.hora && slot.habilitado;
+                      const isDisabled = loadingSlots || !slot.habilitado;
+                      return (
+                        <button
+                          key={slot.hora}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          disabled={isDisabled}
+                          onClick={() => setHoraInicio(slot.hora)}
+                          style={{
+                            ...styles.slotBtn,
+                            ...(isSelected ? styles.slotBtnSelected : {}),
+                            ...(isDisabled && !isSelected ? styles.slotBtnDisabled : {})
+                          }}
+                        >
+                          <span style={{ fontWeight: 700, fontSize: 14 }}>{slot.hora} hs</span>
+                          <span
+                            style={{
+                              fontSize: isSelected ? 14 : 11.5,
+                              fontWeight: isSelected ? 700 : 500,
+                              color: isSelected
+                                ? '#FFFFFF'
+                                : slot.habilitado
+                                  ? 'var(--soft)'
+                                  : '#5A6E73'
+                            }}
+                          >
+                            {slot.habilitado
+                              ? `${formatNumberAR(slot.disponibles)} ${slot.disponibles === 1 ? 'cupo' : 'cupos'}`
+                              : 'Completo'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
 
-            <div style={{ marginBottom: 14 }}>
-              <label style={styles.label}>Patente del vehículo / camión *</label>
-              <input
-                type="text"
-                placeholder="Ej: AA123CD o AB123CD"
-                value={patenteVehiculo}
-                onChange={(e) => setPatenteVehiculo(e.target.value)}
-                required
-                style={styles.input}
-              />
-            </div>
+              <div style={{ marginBottom: 14 }}>
+                <label htmlFor="portal-patente" style={styles.label}>
+                  Patente del vehículo / camión *
+                </label>
+                <input
+                  id="portal-patente"
+                  type="text"
+                  placeholder="Ej: AA123CD o AB123CD"
+                  value={patenteVehiculo}
+                  onChange={(e) => setPatenteVehiculo(e.target.value)}
+                  required
+                  style={styles.input}
+                />
+              </div>
 
-            <div style={{ marginBottom: 22 }}>
-              <label style={styles.label}>Nombre y DNI del chofer (opcional)</label>
-              <input
-                type="text"
-                placeholder="Ej: Juan Pérez - DNI 35.123.456"
-                value={datosChofer}
-                onChange={(e) => setDatosChofer(e.target.value)}
-                style={styles.input}
-              />
-            </div>
+              <div style={{ marginBottom: 22 }}>
+                <label htmlFor="portal-chofer" style={styles.label}>
+                  Nombre y DNI del chofer (opcional)
+                </label>
+                <input
+                  id="portal-chofer"
+                  type="text"
+                  placeholder="Ej: Juan Pérez - DNI 35.123.456"
+                  value={datosChofer}
+                  onChange={(e) => setDatosChofer(e.target.value)}
+                  style={styles.input}
+                />
+              </div>
 
-            <button
-              type="submit"
-              disabled={submitting || !fechaTurno || !horaInicio || !hayHorariosDisponibles}
-              style={{
-                ...styles.button,
-                opacity:
-                  submitting || !fechaTurno || !horaInicio || !hayHorariosDisponibles ? 0.6 : 1,
-                cursor:
-                  submitting || !fechaTurno || !horaInicio || !hayHorariosDisponibles
-                    ? 'not-allowed'
-                    : 'pointer'
-              }}
-            >
-              <IconCalendar size={18} />
-              {submitting ? 'Reservando turno…' : 'Confirmar y agendar turno'}
-            </button>
-          </form>
+              <button
+                type="submit"
+                disabled={submitting || !fechaTurno || !horaInicio || !hayHorariosDisponibles}
+                className="dep-btn dep-btn-primary"
+                style={{ width: '100%', padding: '12px 16px', fontSize: 14.5 }}
+              >
+                <IconCalendar size={17} />
+                {submitting ? 'Reservando turno…' : 'Confirmar y agendar turno'}
+              </button>
+            </form>
+          </>
+        )}
+
+        <div style={styles.cardFooter}>
+          <img
+            src="/ocasa-logo.svg"
+            alt="OCASA"
+            style={{ height: 16, width: 'auto', opacity: 0.85, objectFit: 'contain' }}
+          />
+          <span>SuminiApp · Control de Depósito</span>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -472,63 +528,74 @@ function ResumenItem({ icon, label, value }) {
 const styles = {
   page: {
     minHeight: '100vh',
-    background: 'var(--bg)',
+    background: 'var(--calypso-t2)',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'flex-start',
-    padding: '48px 16px',
-    fontFamily: "'Inter', system-ui, sans-serif",
+    padding: '36px 16px',
+    fontFamily: 'var(--font)',
     color: 'var(--ink)'
   },
   card: {
-    background: 'var(--surface)',
-    borderRadius: 7,
-    maxWidth: 580,
+    background: '#FFFFFF',
+    borderRadius: 9,
+    maxWidth: 600,
     width: '100%',
-    padding: 32,
+    padding: '28px 28px 20px',
     border: '1px solid var(--line)',
-    boxShadow: '0 1px 2px rgba(26,29,36,0.04), 0 24px 48px -24px rgba(26,29,36,0.18)'
+    boxShadow: 'var(--shadow-sm)'
   },
-  header: { borderBottom: '1px solid var(--line)', paddingBottom: 20, marginBottom: 22 },
-  brandRow: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 },
-  brandMark: {
-    width: 40,
-    height: 40,
-    borderRadius: 7,
-    background: 'var(--ink)',
-    color: 'var(--bg)',
+  brandHeader: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'center'
+    justifyContent: 'space-between',
+    gap: 12,
+    flexWrap: 'wrap',
+    paddingBottom: 16,
+    marginBottom: 20,
+    borderBottom: '1px solid var(--line)'
   },
   kicker: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '3px 10px',
+    borderRadius: 12,
+    background: 'var(--calypso-t)',
+    color: 'var(--calypso-d)',
+    border: '1px solid var(--accent-border)',
     fontSize: 11,
     fontWeight: 700,
-    color: 'var(--accent)',
     textTransform: 'uppercase',
-    letterSpacing: '1px'
+    letterSpacing: '0.05em'
   },
-  title: { margin: '0 0 6px', fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' },
-  mutedText: { margin: 0, color: 'var(--muted)', fontSize: 14, lineHeight: 1.5 },
+  header: { marginBottom: 18 },
+  title: {
+    margin: '0 0 6px',
+    fontSize: 22,
+    fontWeight: 700,
+    letterSpacing: '-0.02em',
+    color: 'var(--calypso-d)'
+  },
+  mutedText: { margin: 0, color: 'var(--soft)', fontSize: 14, lineHeight: 1.5 },
   infoBanner: {
     display: 'flex',
     gap: 8,
     alignItems: 'flex-start',
     padding: '12px 14px',
-    background: 'var(--info-tint)',
-    color: 'var(--info)',
-    border: '1px solid var(--info-border)',
-    borderRadius: 7,
+    background: 'var(--calypso-t)',
+    color: 'var(--calypso-d)',
+    border: '1px solid var(--accent-border)',
+    borderRadius: 8,
     marginBottom: 18,
     fontSize: 13,
     lineHeight: 1.45
   },
   ocBox: {
-    background: 'var(--bg)',
+    background: 'var(--calypso-t2)',
     border: '1px solid var(--line)',
-    borderRadius: 8,
+    borderRadius: 9,
     padding: 16,
-    marginBottom: 20
+    marginBottom: 18
   },
   ocHead: {
     display: 'flex',
@@ -538,14 +605,15 @@ const styles = {
     flexWrap: 'wrap',
     marginBottom: 12
   },
-  ocNumber: { fontWeight: 700, fontSize: 15, color: 'var(--ink)' },
+  ocNumber: { fontWeight: 700, fontSize: 15, color: 'var(--calypso-d)' },
   ocLimit: {
-    fontSize: 12,
-    fontWeight: 600,
-    color: 'var(--danger)',
-    background: 'var(--danger-tint)',
-    padding: '4px 10px',
-    borderRadius: 4
+    fontSize: 11.5,
+    fontWeight: 700,
+    color: 'var(--calypso-d)',
+    background: 'var(--calypso-t)',
+    border: '1px solid var(--accent-border)',
+    padding: '3px 10px',
+    borderRadius: 12
   },
   ocSubtitle: {
     margin: '0 0 8px',
@@ -553,32 +621,33 @@ const styles = {
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '0.5px',
-    color: 'var(--muted)'
+    color: 'var(--soft)'
   },
   ocList: { margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 },
   ocListItem: {
     fontSize: 13,
-    color: 'var(--ink-2)',
+    color: 'var(--ink)',
     lineHeight: 1.5,
-    paddingLeft: 12,
-    borderLeft: '2px solid var(--accent)'
+    paddingLeft: 10,
+    borderLeft: '2.5px solid var(--calypso)'
   },
   sku: {
     fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
     fontWeight: 700,
-    color: 'var(--ink)',
+    color: 'var(--calypso-d)',
     fontSize: 12
   },
-  qty: { color: 'var(--muted)', fontWeight: 600, marginLeft: 4 },
+  qty: { color: 'var(--soft)', fontWeight: 600, marginLeft: 6 },
   warning: {
     display: 'flex',
     gap: 8,
     alignItems: 'flex-start',
     padding: '12px 14px',
-    background: 'var(--accent-tint)',
-    color: 'var(--accent-strong)',
-    borderRadius: 7,
-    marginBottom: 18,
+    background: '#FFF5E6',
+    color: '#8A5200',
+    border: '1px solid #FFE0B2',
+    borderRadius: 8,
+    marginBottom: 16,
     fontSize: 13,
     fontWeight: 600,
     lineHeight: 1.45
@@ -591,40 +660,70 @@ const styles = {
     background: 'var(--danger-tint)',
     color: 'var(--danger)',
     border: '1px solid var(--danger-border)',
-    borderRadius: 7,
-    marginBottom: 18,
+    borderRadius: 8,
+    marginBottom: 16,
     fontSize: 13,
     fontWeight: 600,
     lineHeight: 1.45
   },
-  grid2: { display: 'flex', gap: 12, marginBottom: 14, flexWrap: 'wrap' },
-  label: { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 6 },
+  label: {
+    display: 'block',
+    fontSize: 12.5,
+    fontWeight: 600,
+    color: 'var(--ink)',
+    marginBottom: 6
+  },
   input: {
     width: '100%',
-    padding: '11px 12px',
-    borderRadius: 6,
+    padding: '10px 12px',
+    borderRadius: 8,
     border: '1px solid var(--line)',
     fontSize: 14,
     boxSizing: 'border-box',
-    fontFamily: 'inherit',
+    fontFamily: 'var(--font)',
     color: 'var(--ink)',
-    background: 'var(--surface)',
+    background: '#FFFFFF',
     outline: 'none'
   },
-  button: {
-    width: '100%',
-    padding: '13px',
-    borderRadius: 7,
-    border: 'none',
-    background: 'var(--accent)',
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: 700,
-    fontFamily: 'inherit',
+  slotPlaceholder: {
+    padding: '12px 14px',
+    borderRadius: 8,
+    border: '1px dashed var(--line)',
+    background: 'var(--calypso-t2)',
+    color: 'var(--soft)',
+    fontSize: 13
+  },
+  slotsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))',
+    gap: 8
+  },
+  slotBtn: {
     display: 'flex',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8
+    gap: 2,
+    padding: '9px 8px',
+    borderRadius: 8,
+    border: '1px solid var(--line)',
+    background: '#FFFFFF',
+    color: 'var(--ink)',
+    cursor: 'pointer',
+    fontFamily: 'var(--font)',
+    transition: 'background 0.15s, border-color 0.15s, color 0.15s'
+  },
+  slotBtnSelected: {
+    background: '#0099A8',
+    borderColor: '#0099A8',
+    color: '#FFFFFF'
+  },
+  slotBtnDisabled: {
+    background: 'var(--gray)',
+    borderColor: 'var(--line)',
+    color: 'var(--soft)',
+    cursor: 'not-allowed',
+    opacity: 0.7
   },
   centerState: {
     display: 'flex',
@@ -632,28 +731,45 @@ const styles = {
     alignItems: 'center',
     textAlign: 'center',
     gap: 12,
-    padding: '12px 0'
+    padding: '16px 0'
   },
   stateIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 6,
+    width: 54,
+    height: 54,
+    borderRadius: 9,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center'
   },
-  stateTitle: { margin: 0, fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--ink)' },
+  stateTitle: {
+    margin: 0,
+    fontSize: 20,
+    fontWeight: 700,
+    letterSpacing: '-0.02em',
+    color: 'var(--calypso-d)'
+  },
   summaryBox: {
-    background: 'var(--bg)',
+    background: 'var(--calypso-t2)',
     padding: 16,
-    borderRadius: 8,
+    borderRadius: 9,
     border: '1px solid var(--line)',
     display: 'grid',
     gap: 10,
-    marginTop: 20
+    marginTop: 18
   },
   resumenItem: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 14 },
-  resumenIcon: { color: 'var(--accent)', display: 'flex' },
-  resumenLabel: { color: 'var(--muted)', fontWeight: 600, minWidth: 96 },
-  resumenValue: { color: 'var(--ink)', fontWeight: 700 }
+  resumenIcon: { color: 'var(--calypso)', display: 'flex' },
+  resumenLabel: { color: 'var(--soft)', fontWeight: 600, minWidth: 105 },
+  resumenValue: { color: 'var(--ink)', fontWeight: 700 },
+  cardFooter: {
+    marginTop: 24,
+    paddingTop: 14,
+    borderTop: '1px solid var(--line)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    fontSize: 12,
+    color: 'var(--soft)'
+  }
 };

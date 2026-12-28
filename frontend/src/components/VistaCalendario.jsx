@@ -203,32 +203,33 @@ export function VistaCalendario({ puedeConfirmar = false }) {
               <div
                 key={dateStr}
                 style={{
-                  backgroundColor: '#fffdf9',
-                  border: hoyFlag ? '1.5px solid #c2660a' : '1px solid #e6ded0',
-                  borderRadius: '12px',
+                  backgroundColor: '#FFFFFF',
+                  border: hoyFlag ? '1.5px solid #0099A8' : '1px solid #E2E9EA',
+                  borderRadius: '9px',
                   minHeight: '380px',
                   boxShadow: hoyFlag
-                    ? '0 4px 16px rgba(217,119,6,0.12)'
-                    : '0 1px 2px rgba(16,18,22,0.05)',
+                    ? '0 4px 14px rgba(0, 153, 168, 0.14)'
+                    : '0 1px 2px rgba(21, 39, 43, 0.04)',
                   overflow: 'hidden'
                 }}
               >
                 <div
                   style={{
-                    backgroundColor: hoyFlag ? '#211c17' : '#f5f0e6',
-                    color: hoyFlag ? '#fffdf9' : '#4a4038',
+                    backgroundColor: hoyFlag ? '#0099A8' : '#F4FAFB',
+                    color: hoyFlag ? '#FFFFFF' : '#056572',
                     padding: '10px',
                     textAlign: 'center',
                     fontWeight: 700,
-                    fontSize: '12.5px',
+                    fontSize: '14px',
                     textTransform: 'capitalize',
+                    borderBottom: hoyFlag ? '1px solid #056572' : '1px solid #E2E9EA',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '6px'
                   }}
                 >
-                  {hoyFlag && <span style={{ color: '#c2660a' }}>●</span>}
+                  {hoyFlag && <span style={{ color: '#E8F5F6' }}>●</span>}
                   {formatPlainDateShort(dayPlain)}
                 </div>
 
@@ -242,14 +243,14 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                       const hora = t.hora_inicio ? t.hora_inicio.slice(0, 5) : '00:00';
                       const estado = t.estado || 'SOLICITADO';
 
-                      let borderColor = '#c2660a';
-                      let bgColor = '#f6e6d0';
+                      let borderColor = '#0099A8';
+                      let bgColor = '#E8F5F6';
                       if (estado === 'CONFIRMADO') {
-                        borderColor = '#3f6b1f';
-                        bgColor = '#e9ecdd';
+                        borderColor = '#056572';
+                        bgColor = '#E8F5F6';
                       } else if (estado === 'COMPLETADO') {
-                        borderColor = '#2d5016';
-                        bgColor = '#e9ecdd';
+                        borderColor = '#8FBF4C';
+                        bgColor = '#F1F7E8';
                       }
 
                       return (
@@ -262,7 +263,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                             width: '100%',
                             fontFamily: FONT,
                             backgroundColor: bgColor,
-                            border: `1px solid ${borderColor}22`,
+                            border: '1px solid #E2E9EA',
                             borderLeft: `3px solid ${borderColor}`,
                             borderRadius: '8px',
                             padding: '9px',
@@ -276,7 +277,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                               justifyContent: 'space-between',
                               alignItems: 'center',
                               fontWeight: 700,
-                              color: '#211c17'
+                              color: '#15272B'
                             }}
                           >
                             <span
@@ -289,7 +290,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                             >
                               <IconClock size={12} /> {hora}
                             </span>
-                            <span style={{ color: '#9a4508', fontFamily: 'monospace', fontSize: '11.5px' }}>
+                            <span style={{ color: '#056572', fontFamily: 'monospace', fontSize: '11.5px' }}>
                               {t.patente_vehiculo}
                             </span>
                           </div>
@@ -297,7 +298,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                             style={{
                               fontWeight: 600,
                               marginTop: '5px',
-                              color: '#4a4038',
+                              color: '#15272B',
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis'
@@ -305,7 +306,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                           >
                             {provNom}
                           </div>
-                          <div style={{ color: '#8c8172', fontSize: '11px', marginTop: '2px' }}>
+                          <div style={{ color: '#5A6E73', fontSize: '11px', marginTop: '2px' }}>
                             {ocNum}
                           </div>
                         </button>
@@ -367,7 +368,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
               />
               <DetalleFila
                 label="Estado"
-                valor={<span style={{ fontWeight: 700, color: '#9a4508' }}>{selectedTurno.estado}</span>}
+                valor={<span style={{ fontWeight: 700, color: '#056572' }}>{selectedTurno.estado}</span>}
               />
             </div>
 
@@ -377,7 +378,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                   type="button"
                   onClick={handleConfirmarDesdeModal}
                   disabled={confirmando}
-                  className="dep-btn dep-btn-accent"
+                  className="dep-btn dep-btn-primary"
                 >
                   <IconCheck size={15} />
                   {confirmando ? 'Confirmando...' : 'Confirmar turno'}
@@ -402,27 +403,27 @@ function DetalleFila({ label, valor }) {
         justifyContent: 'space-between',
         gap: '16px',
         padding: '11px 0',
-        borderBottom: '1px solid #f1ebe0',
+        borderBottom: '1px solid #E2E9EA',
         fontSize: '14px'
       }}
     >
-      <span style={{ color: '#8c8172', fontWeight: 500 }}>{label}</span>
-      <span style={{ color: '#211c17', fontWeight: 600, textAlign: 'right' }}>{valor}</span>
+      <span style={{ color: '#5A6E73', fontWeight: 500 }}>{label}</span>
+      <span style={{ color: '#15272B', fontWeight: 600, textAlign: 'right' }}>{valor}</span>
     </div>
   );
 }
 
-const FONT = "'Inter', system-ui, sans-serif";
+const FONT = 'var(--font)';
 const toolbarStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
   marginBottom: '18px',
-  backgroundColor: '#fffdf9',
+  backgroundColor: '#FFFFFF',
   padding: '12px 14px',
-  borderRadius: '12px',
-  border: '1px solid #e6ded0',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)',
+  borderRadius: '9px',
+  border: '1px solid #E2E9EA',
+  boxShadow: 'var(--shadow-sm)',
   flexWrap: 'wrap',
   gap: '12px'
 };
@@ -431,10 +432,10 @@ const navBtnStyle = {
   placeItems: 'center',
   width: '36px',
   height: '36px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
-  backgroundColor: '#fffdf9',
-  color: '#4a4038',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
+  backgroundColor: '#FFFFFF',
+  color: '#15272B',
   cursor: 'pointer'
 };
 const todayBtnStyle = {
@@ -442,20 +443,20 @@ const todayBtnStyle = {
   alignItems: 'center',
   gap: '6px',
   padding: '8px 14px',
-  borderRadius: '9px',
+  borderRadius: '8px',
   border: 'none',
-  backgroundColor: '#211c17',
-  color: '#fffdf9',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
   cursor: 'pointer',
-  fontSize: '13px',
-  fontWeight: 600,
+  fontSize: '14px',
+  fontWeight: 700,
   fontFamily: FONT
 };
 const weekRangeStyle = {
   fontWeight: 700,
   fontSize: '14px',
   marginLeft: '8px',
-  color: '#211c17',
+  color: '#056572',
   textTransform: 'capitalize'
 };
 const searchIconStyle = {
@@ -463,31 +464,32 @@ const searchIconStyle = {
   left: '11px',
   top: '50%',
   transform: 'translateY(-50%)',
-  color: '#a89d8a',
+  color: '#5A6E73',
   display: 'flex',
   pointerEvents: 'none'
 };
 const searchInputStyle = {
   padding: '9px 12px 9px 34px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   fontSize: '13px',
   width: '230px',
   fontFamily: FONT,
-  color: '#211c17',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none',
   boxSizing: 'border-box'
 };
-const loadingStyle = { color: '#8c8172', fontSize: '14px' };
+const loadingStyle = { color: '#5A6E73', fontSize: '14px' };
 const errorStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '9px',
   padding: '12px 16px',
-  backgroundColor: '#f3e0da',
-  color: '#9c2b1f',
-  border: '1px solid #e6c4b8',
-  borderRadius: '10px',
+  backgroundColor: 'var(--danger-tint)',
+  color: 'var(--danger)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '9px',
   marginBottom: '20px',
   fontSize: '13.5px',
   fontWeight: 500
@@ -500,7 +502,7 @@ const gridStyle = {
 };
 const emptyDayStyle = {
   fontSize: '12px',
-  color: '#b6a996',
+  color: '#5A6E73',
   fontStyle: 'italic',
   textAlign: 'center',
   display: 'block',
@@ -508,10 +510,10 @@ const emptyDayStyle = {
 };
 const patenteStyle = {
   fontFamily: 'monospace',
-  fontSize: '15px',
+  fontSize: '14px',
   fontWeight: 700,
-  backgroundColor: '#f1ebe0',
-  color: '#211c17',
+  backgroundColor: '#E8F5F6',
+  color: '#056572',
   padding: '3px 8px',
   borderRadius: '6px'
 };

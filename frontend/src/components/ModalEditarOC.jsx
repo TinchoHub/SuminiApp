@@ -7,6 +7,7 @@ import {
   anularOrdenCompra
 } from '../services/api';
 import { getTodayISO, compareISODates } from '../utils/dates';
+import { formatNumberAR } from '../utils/format';
 import { EstadoBadge } from './EstadoBadge';
 import { BuscadorProducto } from './BuscadorProducto';
 import { ModalDialog } from './ModalDialog';
@@ -260,7 +261,7 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
                   </div>
                   <p style={subtitleStyle}>
                     Proveedor:{' '}
-                    <strong style={{ color: '#211c17' }}>
+                    <strong style={{ color: '#15272B' }}>
                       {oc.proveedores?.nombre || oc.proveedores?.razon_social || 'N/A'}
                     </strong>
                   </p>
@@ -383,15 +384,16 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
                               style={{
                                 display: 'inline-block',
                                 padding: '7px 10px',
-                                borderRadius: '9px',
-                                backgroundColor: yaRecibido > 0 ? '#e9ecdd' : '#f1ebe0',
-                                color: yaRecibido > 0 ? '#3f6b1f' : '#8c8172',
+                                borderRadius: '8px',
+                                backgroundColor: yaRecibido > 0 ? '#F1F7E8' : '#EFEFEF',
+                                color: yaRecibido > 0 ? '#3F6212' : '#5A6E73',
+                                border: yaRecibido > 0 ? '1px solid #D9E9C2' : '1px solid #E2E9EA',
                                 fontWeight: 700,
                                 fontSize: '13px',
                                 fontVariantNumeric: 'tabular-nums'
                               }}
                             >
-                              {yaRecibido}
+                              {formatNumberAR(yaRecibido)}
                             </span>
                           </div>
 
@@ -494,22 +496,22 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
   );
 }
 
-const FONT = "'Inter', system-ui, sans-serif";
-const subtitleStyle = { margin: '5px 0 0', color: '#8c8172', fontSize: '13px' };
-const loadingStyle = { textAlign: 'center', color: '#8c8172', padding: '20px', fontSize: '14px' };
+const FONT = 'var(--font)';
+const subtitleStyle = { margin: '5px 0 0', color: '#5A6E73', fontSize: '13px' };
+const loadingStyle = { textAlign: 'center', color: '#5A6E73', padding: '20px', fontSize: '14px' };
 const rowStyle = { display: 'flex', gap: '16px', marginBottom: '12px', flexWrap: 'wrap' };
 const fieldStyle = { flex: 1, minWidth: '200px' };
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#4a4038', marginBottom: '5px' };
+const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#15272B', marginBottom: '5px' };
 const inputStyle = {
   width: '100%',
   padding: '9px 11px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   boxSizing: 'border-box',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#211c17',
-  backgroundColor: '#fffdf9',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none'
 };
 const errorStyle = {
@@ -517,15 +519,15 @@ const errorStyle = {
   alignItems: 'center',
   gap: '9px',
   padding: '11px 14px',
-  backgroundColor: '#f3e0da',
-  color: '#9c2b1f',
-  border: '1px solid #e6c4b8',
-  borderRadius: '10px',
+  backgroundColor: 'var(--danger-tint)',
+  color: 'var(--danger)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '9px',
   marginBottom: '16px',
   fontSize: '13.5px',
   fontWeight: 500
 };
-const dividerStyle = { border: 'none', borderTop: '1px solid #f1ebe0', margin: '18px 0' };
+const dividerStyle = { border: 'none', borderTop: '1px solid #E2E9EA', margin: '18px 0' };
 const sectionHeadStyle = {
   display: 'flex',
   justifyContent: 'space-between',
@@ -541,17 +543,17 @@ const sectionTitleStyle = {
   margin: 0,
   fontSize: '14px',
   fontWeight: 700,
-  color: '#211c17'
+  color: '#056572'
 };
 const warningBoxStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '10px',
   padding: '12px 14px',
-  backgroundColor: '#f6e6d0',
-  color: '#9a4508',
-  border: '1px solid #ecd3ab',
-  borderRadius: '10px',
+  backgroundColor: '#E8F5F6',
+  color: '#056572',
+  border: '1px solid #C9E7EA',
+  borderRadius: '9px',
   fontSize: '13px',
   marginBottom: '16px'
 };
@@ -559,21 +561,21 @@ const itemRowStyle = {
   display: 'flex',
   gap: '12px',
   alignItems: 'flex-end',
-  backgroundColor: '#faf2e2',
+  backgroundColor: '#F4FAFB',
   padding: '12px',
-  borderRadius: '10px',
+  borderRadius: '9px',
   marginBottom: '8px',
-  border: '1px solid #ecdcc5'
+  border: '1px solid #E2E9EA'
 };
 const buttonAddStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '6px',
   padding: '7px 12px',
-  borderRadius: '9px',
-  border: '1px solid #ecd3ab',
-  backgroundColor: '#f6e6d0',
-  color: '#9a4508',
+  borderRadius: '8px',
+  border: '1px solid #C9E7EA',
+  backgroundColor: '#E8F5F6',
+  color: '#056572',
   fontSize: '13px',
   fontWeight: 600,
   cursor: 'pointer',
@@ -584,11 +586,11 @@ const buttonRemoveStyle = {
   placeItems: 'center',
   width: '38px',
   height: '38px',
-  background: '#f3e0da',
-  border: '1px solid #e6c4b8',
-  borderRadius: '9px',
+  background: 'var(--danger-tint)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '8px',
   cursor: 'pointer',
-  color: '#9c2b1f',
+  color: 'var(--danger)',
   flexShrink: 0
 };
 const lockStyle = {
@@ -596,16 +598,16 @@ const lockStyle = {
   placeItems: 'center',
   width: '38px',
   height: '38px',
-  background: '#f1ebe0',
-  borderRadius: '9px',
-  color: '#a89d8a',
+  background: '#EFEFEF',
+  borderRadius: '8px',
+  color: '#5A6E73',
   flexShrink: 0
 };
 const footerStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
-  borderTop: '1px solid #f1ebe0',
+  borderTop: '1px solid #E2E9EA',
   paddingTop: '16px',
   marginTop: '12px',
   gap: '10px',

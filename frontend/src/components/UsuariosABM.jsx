@@ -192,7 +192,7 @@ export function UsuariosABM({ currentUserId }) {
   };
 
   if (loading) {
-    return <p style={{ color: '#8c8172', fontFamily: FONT }}>Cargando administración de acceso...</p>;
+    return <p style={{ color: '#5A6E73', fontFamily: FONT }}>Cargando administración de acceso...</p>;
   }
 
   return (
@@ -311,14 +311,20 @@ export function UsuariosABM({ currentUserId }) {
                 </tr>
               </thead>
               <tbody>
-                {usuarios.map((u) => {
+                {usuarios.map((u, idx) => {
                   const esUsuarioActual = currentUserId && u.id === currentUserId;
                   return (
-                    <tr key={u.id} style={trStyle}>
-                      <td style={{ ...tdStyle, fontWeight: 600, color: '#211c17' }}>
+                    <tr
+                      key={u.id}
+                      style={{
+                        ...trStyle,
+                        backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                      }}
+                    >
+                      <td style={{ ...tdStyle, fontWeight: 600, color: '#15272B' }}>
                         {u.nombre}{' '}
                         {esUsuarioActual && (
-                          <small style={{ color: '#8c8172', fontWeight: 500 }}>(vos)</small>
+                          <small style={{ color: '#5A6E73', fontWeight: 500 }}>(vos)</small>
                         )}
                       </td>
                       <td style={tdStyle}>
@@ -411,11 +417,11 @@ export function UsuariosABM({ currentUserId }) {
                       type="checkbox"
                       checked={rModulosSeleccionados.includes(m.id)}
                       onChange={() => handleToggleModuloNuevoRol(m.id)}
-                      style={{ accentColor: '#c2660a' }}
+                      style={{ accentColor: '#0099A8' }}
                     />
                     <span>
-                      <strong style={{ color: '#211c17' }}>{m.nombre}</strong>{' '}
-                      <span style={{ color: '#a89d8a' }}>({m.categoria})</span>
+                      <strong style={{ color: '#15272B' }}>{m.nombre}</strong>{' '}
+                      <span style={{ color: '#5A6E73' }}>({m.categoria})</span>
                     </span>
                   </label>
                 ))}
@@ -434,7 +440,7 @@ export function UsuariosABM({ currentUserId }) {
             <h3 style={formTitleStyle}>
               <IconShield size={16} /> Editar Permisos de Rol
             </h3>
-            <p style={{ fontSize: '13px', color: '#8c8172', marginTop: 0 }}>
+            <p style={{ fontSize: '13px', color: '#5A6E73', marginTop: 0 }}>
               Seleccioná un rol para modificar sus accesos:
             </p>
 
@@ -453,9 +459,9 @@ export function UsuariosABM({ currentUserId }) {
 
             {rolEdicion ? (
               <div>
-                <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#4a4038' }}>
+                <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#15272B' }}>
                   Permisos para:{' '}
-                  <span style={{ color: '#9a4508', fontWeight: 700 }}>{rolEdicion.nombre}</span>
+                  <span style={{ color: '#056572', fontWeight: 700 }}>{rolEdicion.nombre}</span>
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', marginBottom: '16px' }}>
                   {modulos.map((m) => (
@@ -467,18 +473,18 @@ export function UsuariosABM({ currentUserId }) {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        color: '#4a4038'
+                        color: '#15272B'
                       }}
                     >
                       <input
                         type="checkbox"
                         checked={permisosEditando.includes(m.id)}
                         onChange={() => handleTogglePermisoEditando(m.id)}
-                        style={{ accentColor: '#c2660a' }}
+                        style={{ accentColor: '#0099A8' }}
                       />
                       <span>
-                        <strong style={{ color: '#211c17' }}>{m.nombre}</strong>{' '}
-                        <small style={{ color: '#8c8172' }}>[{m.categoria}]</small>
+                        <strong style={{ color: '#15272B' }}>{m.nombre}</strong>{' '}
+                        <small style={{ color: '#5A6E73' }}>[{m.categoria}]</small>
                       </span>
                     </label>
                   ))}
@@ -488,7 +494,7 @@ export function UsuariosABM({ currentUserId }) {
                 </button>
               </div>
             ) : (
-              <p style={{ color: '#a89d8a', fontStyle: 'italic', fontSize: '13px' }}>
+              <p style={{ color: '#5A6E73', fontStyle: 'italic', fontSize: '13px' }}>
                 Hacé clic en uno de los roles superiores para editar sus permisos.
               </p>
             )}
@@ -509,40 +515,46 @@ export function UsuariosABM({ currentUserId }) {
   );
 }
 
-const FONT = "'Inter', system-ui, sans-serif";
+const FONT = 'var(--font)';
 const subTabsStyle = {
   display: 'flex',
   gap: '6px',
-  marginBottom: '22px',
-  background: '#fffdf9',
-  border: '1px solid #e6ded0',
-  borderRadius: '11px',
-  padding: '6px',
+  marginBottom: '20px',
+  background: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px',
+  padding: '5px',
   width: 'fit-content',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)'
+  boxShadow: 'var(--shadow-sm)'
 };
 const subTabStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '8px',
-  padding: '9px 14px',
-  borderRadius: '8px',
+  padding: '8px 14px',
+  borderRadius: '7px',
   border: 'none',
   backgroundColor: 'transparent',
-  color: '#8c8172',
+  color: '#5A6E73',
   fontWeight: 600,
   fontSize: '13.5px',
   cursor: 'pointer',
   fontFamily: FONT
 };
-const subTabActiveStyle = { ...subTabStyle, backgroundColor: '#211c17', color: '#fffdf9' };
+const subTabActiveStyle = {
+  ...subTabStyle,
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
+  fontSize: '14px',
+  fontWeight: 700
+};
 const cardStyle = {
-  background: '#fffdf9',
+  background: '#FFFFFF',
   padding: '20px',
-  borderRadius: '12px',
-  border: '1px solid #e6ded0',
-  marginBottom: '22px',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)'
+  borderRadius: '9px',
+  border: '1px solid #E2E9EA',
+  marginBottom: '20px',
+  boxShadow: 'var(--shadow-sm)'
 };
 const formTitleStyle = {
   display: 'flex',
@@ -550,60 +562,59 @@ const formTitleStyle = {
   gap: '8px',
   marginTop: 0,
   marginBottom: '16px',
-  color: '#211c17',
+  color: '#056572',
   fontSize: '15px',
   fontWeight: 700
 };
-const sectionHeadingStyle = { fontSize: '15px', fontWeight: 700, color: '#211c17', margin: '0 0 12px' };
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '5px', color: '#4a4038' };
+const sectionHeadingStyle = { fontSize: '15px', fontWeight: 700, color: '#056572', margin: '0 0 12px' };
+const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '5px', color: '#15272B' };
 const inputStyle = {
   width: '100%',
   padding: '9px 11px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   boxSizing: 'border-box',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#211c17',
-  backgroundColor: '#fffdf9',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none'
 };
 const tableContainerStyle = {
-  backgroundColor: '#fffdf9',
-  border: '1px solid #e6ded0',
-  borderRadius: '12px',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px',
   overflowX: 'auto',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)'
+  boxShadow: 'var(--shadow-sm)'
 };
 const tableStyle = { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' };
 const thStyle = {
-  padding: '12px 16px',
-  backgroundColor: '#f5f0e6',
-  color: '#8c8172',
-  fontSize: '11px',
+  padding: '11px 16px',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
+  fontSize: '14px',
   fontWeight: 700,
-  letterSpacing: '0.05em',
-  textTransform: 'uppercase',
-  borderBottom: '1px solid #e6ded0'
+  borderBottom: '1px solid #056572'
 };
-const trStyle = { borderBottom: '1px solid #f1ebe0' };
-const tdStyle = { padding: '13px 16px', color: '#4a4038' };
+const trStyle = { borderBottom: '1px solid #E2E9EA' };
+const tdStyle = { padding: '12px 16px', color: '#15272B' };
 const rolChipStyle = {
   display: 'inline-block',
   padding: '3px 10px',
-  borderRadius: '4px',
-  backgroundColor: '#f1ebe0',
-  color: '#4a4038',
-  fontSize: '12px',
+  borderRadius: '12px',
+  backgroundColor: '#E8F5F6',
+  color: '#056572',
+  border: '1px solid #C9E7EA',
+  fontSize: '11.5px',
   fontWeight: 700
 };
 const checkListStyle = {
   maxHeight: '210px',
   overflowY: 'auto',
-  border: '1px solid #e6ded0',
+  border: '1px solid #E2E9EA',
   padding: '10px',
-  borderRadius: '9px',
-  background: '#faf2e2'
+  borderRadius: '8px',
+  background: '#F4FAFB'
 };
 const checkItemStyle = {
   display: 'flex',
@@ -612,17 +623,17 @@ const checkItemStyle = {
   fontSize: '13px',
   marginBottom: '8px',
   cursor: 'pointer',
-  color: '#4a4038'
+  color: '#15272B'
 };
 const btnPrimary = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '6px',
   padding: '10px 16px',
-  backgroundColor: '#211c17',
-  color: '#fffdf9',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
   border: 'none',
-  borderRadius: '9px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontWeight: 700,
   fontFamily: FONT,
@@ -630,58 +641,64 @@ const btnPrimary = {
 };
 const btnSecondary = {
   padding: '10px 16px',
-  backgroundColor: '#fffdf9',
-  color: '#4a4038',
-  border: '1px solid #e6ded0',
-  borderRadius: '9px',
+  backgroundColor: '#FFFFFF',
+  color: '#5A6E73',
+  border: '1px solid #E2E9EA',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontWeight: 600,
   fontFamily: FONT,
-  fontSize: '14px'
+  fontSize: '13.5px'
 };
 const btnAction = {
   display: 'inline-grid',
   placeItems: 'center',
   width: '32px',
   height: '32px',
-  backgroundColor: '#f1ebe0',
-  border: '1px solid #e6ded0',
-  borderRadius: '8px',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '7px',
   cursor: 'pointer',
-  color: '#4a4038'
+  color: '#056572'
 };
 const btnActionDanger = {
   display: 'inline-grid',
   placeItems: 'center',
   width: '32px',
   height: '32px',
-  backgroundColor: '#f3e0da',
-  border: '1px solid #e6c4b8',
-  borderRadius: '8px',
+  backgroundColor: 'var(--danger-tint)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '7px',
   cursor: 'pointer',
-  color: '#9c2b1f'
+  color: 'var(--danger)'
 };
 const rolPill = {
-  padding: '7px 13px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  padding: '6px 13px',
+  borderRadius: '999px',
+  border: '1px solid #E2E9EA',
   cursor: 'pointer',
-  background: '#fffdf9',
-  color: '#4a4038',
+  background: '#FFFFFF',
+  color: '#5A6E73',
   fontWeight: 600,
   fontSize: '13px',
   fontFamily: FONT
 };
-const rolPillActive = { ...rolPill, background: '#211c17', color: '#fffdf9', borderColor: '#211c17' };
+const rolPillActive = {
+  ...rolPill,
+  background: '#E8F5F6',
+  color: '#056572',
+  borderColor: '#0099A8',
+  fontWeight: 700
+};
 const alertErrorStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '9px',
   padding: '11px 16px',
-  backgroundColor: '#f3e0da',
-  color: '#9c2b1f',
-  border: '1px solid #e6c4b8',
-  borderRadius: '10px',
+  backgroundColor: 'var(--danger-tint)',
+  color: 'var(--danger)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '9px',
   marginBottom: '16px',
   fontSize: '13.5px',
   fontWeight: 500

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { registrarRecepcion } from '../services/api';
 import { ModalDialog } from './ModalDialog';
 import { useToast } from './toastContext';
+import { formatNumberAR } from '../utils/format';
 import { IconPackage, IconClose, IconAlert, IconSave } from './Icon';
 
 function buildInitialCantidades(oc) {
@@ -83,8 +84,8 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
               Recepción de Mercadería
             </h1>
             <p style={subtitleStyle}>
-              OC <strong style={{ color: '#211c17' }}>{oc.numero_oc}</strong>
-              <span style={{ margin: '0 6px', color: '#b6a996' }}>·</span>
+              OC <strong style={{ color: '#15272B' }}>{oc.numero_oc}</strong>
+              <span style={{ margin: '0 6px', color: '#E2E9EA' }}>·</span>
               {oc.proveedores?.nombre}
             </p>
           </div>
@@ -140,12 +141,12 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan="4" style={{ padding: '18px', textAlign: 'center', color: '#8c8172' }}>
+                  <td colSpan="4" style={{ padding: '18px', textAlign: 'center', color: '#5A6E73' }}>
                     Esta Orden de Compra no posee ítems detallados.
                   </td>
                 </tr>
               ) : (
-                items.map((item) => {
+                items.map((item, idx) => {
                   const sku = item.productos?.sku || 'N/A';
                   const descripcion = item.productos?.descripcion || 'Insumo sin descripción';
                   const solicitada = Number(item.cantidad_solicitada);
@@ -153,42 +154,50 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
                   const pendiente = solicitada - recibida;
 
                   return (
-                    <tr key={item.id} style={{ borderBottom: '1px solid #f1ebe0' }}>
+                    <tr
+                      key={item.id}
+                      style={{
+                        borderBottom: '1px solid #E2E9EA',
+                        backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                      }}
+                    >
                       <td style={tdStyle}>
                         <span
                           style={{
                             fontWeight: 700,
-                            color: '#9a4508',
+                            color: '#056572',
                             fontVariantNumeric: 'tabular-nums'
                           }}
                         >
                           {sku}
                         </span>
                         <br />
-                        <small style={{ color: '#8c8172' }}>{descripcion}</small>
+                        <small style={{ color: '#5A6E73' }}>{descripcion}</small>
                       </td>
                       <td
                         style={{
                           ...tdStyle,
                           textAlign: 'center',
                           fontWeight: 700,
-                          color: '#211c17',
+                          color: '#15272B',
                           fontVariantNumeric: 'tabular-nums'
                         }}
                       >
-                        {solicitada}
+                        {formatNumberAR(solicitada)}
                       </td>
                       <td
                         style={{
                           ...tdStyle,
                           textAlign: 'center',
-                          color: recibida > 0 ? '#3f6b1f' : '#8c8172',
+                          color: recibida > 0 ? '#3F6212' : '#5A6E73',
                           fontVariantNumeric: 'tabular-nums'
                         }}
                       >
-                        {recibida}{' '}
+                        {formatNumberAR(recibida)}{' '}
                         {pendiente > 0 && (
-                          <small style={{ color: '#9c2b1f' }}>(Falta {pendiente})</small>
+                          <small style={{ color: '#056572' }}>
+                            (Falta {formatNumberAR(pendiente)})
+                          </small>
                         )}
                       </td>
                       <td style={{ ...tdStyle, textAlign: 'center' }}>
@@ -217,10 +226,7 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
           <button
             type="submit"
             disabled={submitting || items.length === 0}
-            style={{
-              ...buttonSubmitStyle,
-              opacity: submitting || items.length === 0 ? 0.6 : 1
-            }}
+            className="dep-btn dep-btn-primary"
           >
             <IconSave size={16} />
             {submitting ? 'Guardando...' : 'Registrar Recepción'}
@@ -249,77 +255,62 @@ export function ModalRecepcion({ isOpen, onClose, oc, onRecepcionSuccess }) {
   );
 }
 
-const FONT = "'Inter', system-ui, sans-serif";
-const subtitleStyle = { margin: '3px 0 0', color: '#8c8172', fontSize: '13px' };
+const FONT = 'var(--font)';
+const subtitleStyle = { margin: '3px 0 0', color: '#5A6E73', fontSize: '13px' };
 const errorStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '9px',
   padding: '11px 14px',
-  backgroundColor: '#f3e0da',
-  color: '#9c2b1f',
-  border: '1px solid #e6c4b8',
-  borderRadius: '10px',
+  backgroundColor: 'var(--danger-tint)',
+  color: 'var(--danger)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '9px',
   marginBottom: '16px',
   fontSize: '13.5px',
   fontWeight: 500
 };
 const metaRowStyle = { display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' };
-const labelStyle = { display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#4a4038', marginBottom: '5px' };
+const labelStyle = { display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#15272B', marginBottom: '5px' };
 const textInputStyle = {
   width: '100%',
   padding: '9px 11px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   fontSize: '13.5px',
   fontFamily: FONT,
-  color: '#211c17',
-  backgroundColor: '#fffdf9',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none'
 };
 const tableWrapStyle = {
   marginBottom: '20px',
   maxHeight: '360px',
   overflowY: 'auto',
-  border: '1px solid #e6ded0',
-  borderRadius: '12px'
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px'
 };
 const thStyle = {
   padding: '11px 14px',
-  backgroundColor: '#f5f0e6',
-  color: '#8c8172',
-  fontSize: '11px',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
+  fontSize: '14px',
   fontWeight: 700,
-  letterSpacing: '0.05em',
-  textTransform: 'uppercase',
-  borderBottom: '1px solid #e6ded0',
+  borderBottom: '1px solid #056572',
   position: 'sticky',
   top: 0
 };
-const tdStyle = { padding: '12px 14px', color: '#4a4038' };
+const tdStyle = { padding: '12px 14px', color: '#15272B' };
 const inputNumberStyle = {
   width: '86px',
   padding: '8px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   textAlign: 'center',
   fontSize: '14px',
   fontWeight: 700,
   fontFamily: FONT,
-  color: '#211c17',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none'
-};
-const buttonSubmitStyle = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '7px',
-  padding: '10px 18px',
-  borderRadius: '9px',
-  border: 'none',
-  backgroundColor: '#3f6b1f',
-  color: '#fffdf9',
-  cursor: 'pointer',
-  fontWeight: 700,
-  fontFamily: FONT,
-  fontSize: '14px'
 };

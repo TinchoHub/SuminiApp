@@ -61,15 +61,15 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
         style={{
           width: '100%',
           padding: '9px 10px 9px 34px',
-          borderRadius: '9px',
-          border: `1px solid ${focused ? '#c2660a' : '#e6ded0'}`,
-          boxShadow: focused ? '0 0 0 3px #f6e6d0' : 'none',
+          borderRadius: '8px',
+          border: `1px solid ${focused ? '#0099A8' : '#E2E9EA'}`,
+          boxShadow: focused ? '0 0 0 3px #E8F5F6' : 'none',
           fontSize: '14px',
-          fontFamily: "'Inter', system-ui, sans-serif",
-          color: '#211c17',
+          fontFamily: 'var(--font)',
+          color: '#15272B',
           boxSizing: 'border-box',
           outline: 'none',
-          backgroundColor: disabled ? '#f1ebe0' : '#fffdf9',
+          backgroundColor: disabled ? '#EFEFEF' : '#FFFFFF',
           transition: 'border-color .15s, box-shadow .15s'
         }}
       />
@@ -77,7 +77,7 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
       {isOpen && !disabled && (
         <div style={dropdownStyle}>
           {productosFiltrados.length === 0 ? (
-            <div style={{ padding: '12px', color: '#8c8172', fontSize: '13px', textAlign: 'center' }}>
+            <div style={{ padding: '12px', color: '#5A6E73', fontSize: '13px', textAlign: 'center' }}>
               No se encontraron productos
             </div>
           ) : (
@@ -89,19 +89,19 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
                   handleSelect(prod);
                 }}
                 style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#faf2e2')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#fffdf9')}
+                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#F4FAFB')}
+                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#FFFFFF')}
               >
                 <span
                   style={{
                     fontWeight: 700,
-                    color: '#9a4508',
+                    color: '#056572',
                     fontVariantNumeric: 'tabular-nums'
                   }}
                 >
                   {prod.sku}
                 </span>
-                <span style={{ color: '#4a4038' }}> — {prod.descripcion}</span>
+                <span style={{ color: '#15272B' }}> — {prod.descripcion}</span>
               </div>
             ))
           )}
@@ -116,7 +116,7 @@ const searchIconStyle = {
   left: '11px',
   top: '50%',
   transform: 'translateY(-50%)',
-  color: '#a89d8a',
+  color: '#5A6E73',
   display: 'flex',
   pointerEvents: 'none',
   zIndex: 1
@@ -131,17 +131,17 @@ const dropdownStyle = {
   maxHeight: '210px',
   overflowY: 'auto',
   overflowX: 'hidden',
-  backgroundColor: '#fffdf9',
-  border: '1px solid #e6ded0',
-  borderRadius: '10px',
-  boxShadow: '0 10px 24px rgba(16,18,22,0.10)',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px',
+  boxShadow: 'var(--shadow-md)',
   zIndex: 100
 };
 
 const optionStyle = {
   padding: '9px 12px',
   cursor: 'pointer',
-  borderBottom: '1px solid #f1ebe0',
+  borderBottom: '1px solid #E2E9EA',
   fontSize: '13px',
   transition: 'background .12s'
 };

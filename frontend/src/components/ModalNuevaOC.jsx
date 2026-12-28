@@ -257,7 +257,7 @@ export function ModalNuevaOC({ isOpen, onClose, onOCCreated }) {
                 <IconPackage size={16} />
                 Insumos / Productos
                 {loadingProductos && (
-                  <small style={{ color: '#9a4508', fontWeight: 600 }}>(Cargando...)</small>
+                  <small style={{ color: '#056572', fontWeight: 600 }}>(Cargando...)</small>
                 )}
               </h2>
               <button
@@ -344,21 +344,21 @@ export function ModalNuevaOC({ isOpen, onClose, onOCCreated }) {
   );
 }
 
-const FONT = "'Inter', system-ui, sans-serif";
-const loadingStyle = { textAlign: 'center', color: '#8c8172', padding: '20px', fontSize: '14px' };
+const FONT = 'var(--font)';
+const loadingStyle = { textAlign: 'center', color: '#5A6E73', padding: '20px', fontSize: '14px' };
 const rowStyle = { display: 'flex', gap: '16px', marginBottom: '14px', flexWrap: 'wrap' };
 const fieldStyle = { flex: 1, minWidth: '200px' };
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#4a4038', marginBottom: '5px' };
+const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#15272B', marginBottom: '5px' };
 const inputStyle = {
   width: '100%',
   padding: '9px 11px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   boxSizing: 'border-box',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#211c17',
-  backgroundColor: '#fffdf9',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none'
 };
 const errorStyle = {
@@ -366,15 +366,15 @@ const errorStyle = {
   alignItems: 'center',
   gap: '9px',
   padding: '11px 14px',
-  backgroundColor: '#f3e0da',
-  color: '#9c2b1f',
-  border: '1px solid #e6c4b8',
-  borderRadius: '10px',
+  backgroundColor: 'var(--danger-tint)',
+  color: 'var(--danger)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '9px',
   marginBottom: '16px',
   fontSize: '13.5px',
   fontWeight: 500
 };
-const dividerStyle = { border: 'none', borderTop: '1px solid #f1ebe0', margin: '18px 0' };
+const dividerStyle = { border: 'none', borderTop: '1px solid #E2E9EA', margin: '18px 0' };
 const sectionHeadStyle = {
   display: 'flex',
   justifyContent: 'space-between',
@@ -390,17 +390,17 @@ const sectionTitleStyle = {
   margin: 0,
   fontSize: '14px',
   fontWeight: 700,
-  color: '#211c17'
+  color: '#056572'
 };
 const infoBoxStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '10px',
   padding: '14px',
-  backgroundColor: '#f5f0e6',
-  border: '1px dashed #ddd3c2',
-  borderRadius: '10px',
-  color: '#8c8172',
+  backgroundColor: '#F4FAFB',
+  border: '1px dashed #C9E7EA',
+  borderRadius: '9px',
+  color: '#5A6E73',
   fontSize: '13px',
   marginBottom: '16px'
 };
@@ -409,10 +409,10 @@ const warningBoxStyle = {
   alignItems: 'center',
   gap: '10px',
   padding: '12px 14px',
-  backgroundColor: '#f6e6d0',
-  color: '#9a4508',
-  border: '1px solid #ecd3ab',
-  borderRadius: '10px',
+  backgroundColor: '#E8F5F6',
+  color: '#056572',
+  border: '1px solid #C9E7EA',
+  borderRadius: '9px',
   fontSize: '13px',
   marginBottom: '16px'
 };
@@ -420,21 +420,21 @@ const itemRowStyle = {
   display: 'flex',
   gap: '12px',
   alignItems: 'flex-end',
-  backgroundColor: '#faf2e2',
+  backgroundColor: '#F4FAFB',
   padding: '12px',
-  borderRadius: '10px',
+  borderRadius: '9px',
   marginBottom: '8px',
-  border: '1px solid #ecdcc5'
+  border: '1px solid #E2E9EA'
 };
 const buttonAddStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '6px',
   padding: '7px 12px',
-  borderRadius: '9px',
-  border: '1px solid #ecd3ab',
-  backgroundColor: '#f6e6d0',
-  color: '#9a4508',
+  borderRadius: '8px',
+  border: '1px solid #C9E7EA',
+  backgroundColor: '#E8F5F6',
+  color: '#056572',
   fontSize: '13px',
   fontWeight: 600,
   cursor: 'pointer',
@@ -445,10 +445,10 @@ const buttonRemoveStyle = {
   placeItems: 'center',
   width: '38px',
   height: '38px',
-  background: '#f3e0da',
-  border: '1px solid #e6c4b8',
-  borderRadius: '9px',
+  background: 'var(--danger-tint)',
+  border: '1px solid var(--danger-border)',
+  borderRadius: '8px',
   cursor: 'pointer',
-  color: '#9c2b1f',
+  color: 'var(--danger)',
   flexShrink: 0
 };

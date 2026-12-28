@@ -10,6 +10,7 @@ import {
   getProductosPorProveedor
 } from '../services/api';
 import { useToast } from './toastContext';
+import { formatNumberAR } from '../utils/format';
 import { IconBuilding, IconTag, IconEdit, IconPlus, IconSearch } from './Icon';
 
 export function GestionCatalogos() {
@@ -201,7 +202,9 @@ export function GestionCatalogos() {
             style={subTab === 'PROVEEDORES' ? subTabActiveStyle : subTabStyle}
           >
             <IconBuilding size={16} /> Proveedores{' '}
-            <span style={countBadge(subTab === 'PROVEEDORES')}>{proveedores.length}</span>
+            <span style={countBadge(subTab === 'PROVEEDORES')}>
+              {formatNumberAR(proveedores.length)}
+            </span>
           </button>
 
           <button
@@ -213,7 +216,9 @@ export function GestionCatalogos() {
             style={subTab === 'PRODUCTOS' ? subTabActiveStyle : subTabStyle}
           >
             <IconTag size={16} /> Productos / SKUs{' '}
-            <span style={countBadge(subTab === 'PRODUCTOS')}>{productos.length}</span>
+            <span style={countBadge(subTab === 'PRODUCTOS')}>
+              {formatNumberAR(productos.length)}
+            </span>
           </button>
         </div>
 
@@ -232,11 +237,11 @@ export function GestionCatalogos() {
         </div>
       </div>
 
-      {loading && <p style={{ color: '#8c8172', fontSize: '14px' }}>Cargando catálogo...</p>}
+      {loading && <p style={{ color: '#5A6E73', fontSize: '14px' }}>Cargando catálogo...</p>}
       {error && <div className="dep-alert">{error}</div>}
 
       {!loading && subTab === 'PROVEEDORES' && (
-        <div style={splitLayoutStyle}>
+        <div className="dep-split-catalog">
           <form onSubmit={handleSaveProveedor} style={cardStyle}>
             <h3 style={formTitleStyle}>
               {editingProv ? (
@@ -300,7 +305,7 @@ export function GestionCatalogos() {
               <label style={labelStyle}>Productos / Insumos que Provee</label>
               <div style={checkListStyle}>
                 {productos.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '12px', color: '#8c8172' }}>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#5A6E73' }}>
                     No hay productos cargados en el catálogo.
                   </p>
                 ) : (
@@ -310,10 +315,10 @@ export function GestionCatalogos() {
                         type="checkbox"
                         checked={provProductos.includes(prod.id)}
                         onChange={() => handleToggleProdSelection(prod.id)}
-                        style={{ accentColor: '#c2660a' }}
+                        style={{ accentColor: '#0099A8' }}
                       />
                       <span>
-                        <strong style={{ color: '#9a4508' }}>{prod.sku}</strong> — {prod.descripcion}
+                        <strong style={{ color: '#056572' }}>{prod.sku}</strong> — {prod.descripcion}
                       </span>
                     </label>
                   ))
@@ -347,14 +352,20 @@ export function GestionCatalogos() {
               <tbody>
                 {proveedoresFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#8c8172' }}>
+                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#5A6E73' }}>
                       Sin proveedores coincidentes.
                     </td>
                   </tr>
                 ) : (
-                  proveedoresFiltrados.map((p) => (
-                    <tr key={p.id} style={trStyle}>
-                      <td style={{ ...tdStyle, fontWeight: 600, color: '#211c17' }}>
+                  proveedoresFiltrados.map((p, idx) => (
+                    <tr
+                      key={p.id}
+                      style={{
+                        ...trStyle,
+                        backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                      }}
+                    >
+                      <td style={{ ...tdStyle, fontWeight: 600, color: '#15272B' }}>
                         {p.nombre || p.razon_social}
                       </td>
                       <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
@@ -383,7 +394,7 @@ export function GestionCatalogos() {
       )}
 
       {!loading && subTab === 'PRODUCTOS' && (
-        <div style={splitLayoutStyle}>
+        <div className="dep-split-catalog">
           <form onSubmit={handleSaveProducto} style={cardStyle}>
             <h3 style={formTitleStyle}>
               {editingProd ? (
@@ -457,31 +468,37 @@ export function GestionCatalogos() {
               <tbody>
                 {productosFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#8c8172' }}>
+                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#5A6E73' }}>
                       Sin productos coincidentes.
                     </td>
                   </tr>
                 ) : (
-                  productosFiltrados.map((p) => {
+                  productosFiltrados.map((p, idx) => {
                     const stockVal = Number(p.stock || 0);
                     return (
-                      <tr key={p.id} style={trStyle}>
+                      <tr
+                        key={p.id}
+                        style={{
+                          ...trStyle,
+                          backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                        }}
+                      >
                         <td
                           style={{
                             ...tdStyle,
                             fontWeight: 700,
-                            color: '#9a4508',
+                            color: '#056572',
                             fontVariantNumeric: 'tabular-nums'
                           }}
                         >
                           {p.sku}
                         </td>
-                        <td style={{ ...tdStyle, color: '#211c17' }}>{p.descripcion}</td>
-                        <td style={{ ...tdStyle, color: '#8c8172' }}>
+                        <td style={{ ...tdStyle, color: '#15272B' }}>{p.descripcion}</td>
+                        <td style={{ ...tdStyle, color: '#5A6E73' }}>
                           {p.unidad_medida || 'UNIDAD'}
                         </td>
                         <td style={{ ...tdStyle, textAlign: 'right' }}>
-                          <span style={stockBadge(stockVal)}>{stockVal}</span>
+                          <span style={stockBadge(stockVal)}>{formatNumberAR(stockVal)}</span>
                         </td>
                         <td style={{ ...tdStyle, textAlign: 'center' }}>
                           <button
@@ -507,74 +524,75 @@ export function GestionCatalogos() {
   );
 }
 
-const FONT = "'Inter', system-ui, sans-serif";
+const FONT = 'var(--font)';
 const topBarStyle = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: '12px',
   flexWrap: 'wrap',
-  marginBottom: '20px'
+  marginBottom: '18px'
 };
 const subTabsStyle = {
   display: 'flex',
   gap: '6px',
-  background: '#fffdf9',
-  border: '1px solid #e6ded0',
-  borderRadius: '11px',
-  padding: '6px',
+  background: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px',
+  padding: '5px',
   width: 'fit-content',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)'
+  boxShadow: 'var(--shadow-sm)'
 };
 const subTabStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '8px',
-  padding: '9px 14px',
-  borderRadius: '8px',
+  padding: '8px 14px',
+  borderRadius: '7px',
   border: 'none',
   backgroundColor: 'transparent',
-  color: '#8c8172',
+  color: '#5A6E73',
   fontWeight: 600,
   fontSize: '13.5px',
   cursor: 'pointer',
   fontFamily: FONT
 };
-const subTabActiveStyle = { ...subTabStyle, backgroundColor: '#211c17', color: '#fffdf9' };
+const subTabActiveStyle = {
+  ...subTabStyle,
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
+  fontSize: '14px',
+  fontWeight: 700
+};
 const countBadge = (active) => ({
   display: 'inline-grid',
   placeItems: 'center',
   minWidth: '20px',
   height: '20px',
   padding: '0 6px',
-  borderRadius: '4px',
+  borderRadius: '10px',
   fontSize: '11px',
   fontWeight: 700,
-  backgroundColor: active ? '#c2660a' : '#f1ebe0',
-  color: active ? '#fffdf9' : '#8c8172'
+  backgroundColor: active ? '#056572' : '#E8F5F6',
+  color: active ? '#FFFFFF' : '#056572'
 });
 const stockBadge = (val) => ({
   display: 'inline-block',
   padding: '3px 9px',
-  borderRadius: '6px',
-  fontSize: '12.5px',
+  borderRadius: '12px',
+  fontSize: '12px',
   fontWeight: 700,
   fontVariantNumeric: 'tabular-nums',
-  backgroundColor: val > 0 ? '#e9ecdd' : '#f1ebe0',
-  color: val > 0 ? '#3f6b1f' : '#8c8172'
+  backgroundColor: val > 0 ? '#F1F7E8' : '#EFEFEF',
+  color: val > 0 ? '#3F6212' : '#5A6E73',
+  border: val > 0 ? '1px solid #D9E9C2' : '1px solid #E2E9EA'
 });
-const splitLayoutStyle = {
-  display: 'grid',
-  gridTemplateColumns: 'minmax(280px, 1fr) minmax(0, 2fr)',
-  gap: '20px',
-  alignItems: 'start'
-};
 const cardStyle = {
-  backgroundColor: '#fffdf9',
-  border: '1px solid #e6ded0',
-  borderRadius: '12px',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px',
   padding: '20px',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)'
+  boxShadow: 'var(--shadow-sm)'
 };
 const formTitleStyle = {
   display: 'flex',
@@ -582,51 +600,49 @@ const formTitleStyle = {
   gap: '8px',
   marginTop: 0,
   marginBottom: '16px',
-  color: '#211c17',
+  color: '#056572',
   fontSize: '15px',
   fontWeight: 700
 };
 const tableContainerStyle = {
-  backgroundColor: '#fffdf9',
-  border: '1px solid #e6ded0',
-  borderRadius: '12px',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '9px',
   overflowX: 'auto',
-  boxShadow: '0 1px 2px rgba(16,18,22,0.05)'
+  boxShadow: 'var(--shadow-sm)'
 };
-const tableStyle = { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' };
+const tableStyle = { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' };
 const thStyle = {
-  padding: '12px 14px',
-  backgroundColor: '#f5f0e6',
-  color: '#8c8172',
-  fontSize: '11px',
+  padding: '11px 14px',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
+  fontSize: '14px',
   fontWeight: 700,
-  letterSpacing: '0.05em',
-  textTransform: 'uppercase',
-  borderBottom: '1px solid #e6ded0'
+  borderBottom: '1px solid #056572'
 };
-const trStyle = { borderBottom: '1px solid #f1ebe0' };
-const tdStyle = { padding: '12px 14px', color: '#4a4038' };
+const trStyle = { borderBottom: '1px solid #E2E9EA' };
+const tdStyle = { padding: '11px 14px', color: '#15272B' };
 const fieldStyle = { marginBottom: '13px' };
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#4a4038', marginBottom: '5px' };
+const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#15272B', marginBottom: '5px' };
 const inputStyle = {
   width: '100%',
   padding: '9px 11px',
-  borderRadius: '9px',
-  border: '1px solid #e6ded0',
+  borderRadius: '8px',
+  border: '1px solid #E2E9EA',
   boxSizing: 'border-box',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#211c17',
-  backgroundColor: '#fffdf9',
+  color: '#15272B',
+  backgroundColor: '#FFFFFF',
   outline: 'none'
 };
 const checkListStyle = {
   maxHeight: '170px',
   overflowY: 'auto',
-  border: '1px solid #e6ded0',
-  borderRadius: '9px',
+  border: '1px solid #E2E9EA',
+  borderRadius: '8px',
   padding: '10px',
-  backgroundColor: '#faf2e2'
+  backgroundColor: '#F4FAFB'
 };
 const checkItemStyle = {
   display: 'flex',
@@ -635,41 +651,41 @@ const checkItemStyle = {
   fontSize: '13px',
   marginBottom: '7px',
   cursor: 'pointer',
-  color: '#4a4038'
+  color: '#15272B'
 };
 const btnPrimaryStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '6px',
-  backgroundColor: '#211c17',
-  color: '#fffdf9',
+  backgroundColor: '#0099A8',
+  color: '#FFFFFF',
   border: 'none',
   padding: '10px 16px',
-  borderRadius: '9px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontWeight: 700,
   fontFamily: FONT,
   fontSize: '14px'
 };
 const btnSecondaryStyle = {
-  backgroundColor: '#fffdf9',
-  color: '#4a4038',
-  border: '1px solid #e6ded0',
+  backgroundColor: '#FFFFFF',
+  color: '#5A6E73',
+  border: '1px solid #E2E9EA',
   padding: '10px 16px',
-  borderRadius: '9px',
+  borderRadius: '8px',
   cursor: 'pointer',
   fontWeight: 600,
   fontFamily: FONT,
-  fontSize: '14px'
+  fontSize: '13.5px'
 };
 const btnSmallStyle = {
   display: 'inline-grid',
   placeItems: 'center',
   width: '32px',
   height: '32px',
-  backgroundColor: '#f1ebe0',
-  border: '1px solid #e6ded0',
-  borderRadius: '8px',
+  backgroundColor: '#FFFFFF',
+  border: '1px solid #E2E9EA',
+  borderRadius: '7px',
   cursor: 'pointer',
-  color: '#4a4038'
+  color: '#056572'
 };

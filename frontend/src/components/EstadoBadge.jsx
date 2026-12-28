@@ -2,47 +2,46 @@ import { IconClock, IconCalendar, IconCheck, IconPackage, IconTruck, IconBan } f
 
 export function EstadoBadge({ estado }) {
   let label;
-  let bg = '#f1ebe0';
-  let color = '#4a4038';
-  let border = '#e6ded0';
-  let dot = '#8c8172';
+  let bg = '#EFEFEF';
+  let color = '#15272B';
+  let border = '#CBD5D8';
+  let borderStyle = 'solid';
+  let extraStyle = {};
   let IconComp = null;
 
   switch (estado) {
     case 'PENDIENTE_TURNO':
       label = 'Pendiente Turno';
-      bg = '#f6e6d0';
-      color = '#9a4508';
-      border = '#ecd3ab';
-      dot = '#c2660a';
+      bg = '#FFF5E6';
+      color = '#7A4500';
+      border = '#FFAB40';
       IconComp = IconClock;
       break;
 
     case 'TURNO_SOLICITADO':
       label = 'Turno Solicitado';
-      bg = '#e6e8e2';
-      color = '#3a5972';
-      border = '#c9cabb';
-      dot = '#3a5972';
+      bg = '#F4FAFB';
+      color = '#056572';
+      border = '#0099A8';
+      borderStyle = 'dashed';
       IconComp = IconCalendar;
       break;
 
     case 'TURNO_CONFIRMADO':
       label = 'Turno Confirmado';
-      bg = '#e9ecdd';
-      color = '#3f6b1f';
-      border = '#d2d9c0';
-      dot = '#3f6b1f';
+      bg = '#E8F5F6';
+      color = '#056572';
+      border = '#056572';
       IconComp = IconCheck;
       break;
 
     case 'ENTREGADO_PARCIAL':
     case 'RECIBIDA_PARCIAL':
       label = 'Entregado Parcial';
-      bg = '#fff4ed';
-      color = '#9c4a0f';
-      border = '#ecd3ab';
-      dot = '#b8570f';
+      bg = '#D5EEF1';
+      color = '#034B54';
+      border = '#0099A8';
+      extraStyle = { borderLeftWidth: '3px', borderLeftColor: '#8FBF4C' };
       IconComp = IconTruck;
       break;
 
@@ -50,19 +49,17 @@ export function EstadoBadge({ estado }) {
     case 'ENTREGADO':
     case 'RECIBIDA':
       label = 'Entregado Total';
-      bg = '#e9ecdd';
-      color = '#2d5016';
-      border = '#bbe8cf';
-      dot = '#2d5016';
+      bg = '#F1F7E8';
+      color = '#2F4D0D';
+      border = '#8FBF4C';
       IconComp = IconPackage;
       break;
 
     case 'ANULADA':
       label = 'Anulada';
-      bg = '#f3e0da';
-      color = '#9c2b1f';
-      border = '#e6c4b8';
-      dot = '#9c2b1f';
+      bg = '#FEF2F2';
+      color = '#991B1B';
+      border = '#F87171';
       IconComp = IconBan;
       break;
 
@@ -74,37 +71,25 @@ export function EstadoBadge({ estado }) {
   const badgeStyle = {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '6px',
-    padding: '4px 10px 4px 8px',
-    borderRadius: '4px',
+    gap: '5px',
+    padding: '3px 10px',
+    borderRadius: '12px',
     backgroundColor: bg,
     color,
-    border: `1px solid ${border}`,
-    borderLeftWidth: '3px',
-    borderLeftColor: dot,
+    border: `1px ${borderStyle} ${border}`,
     fontSize: '11px',
     fontWeight: 700,
-    letterSpacing: '.02em',
+    letterSpacing: '0.03em',
+    textTransform: 'uppercase',
     lineHeight: 1.5,
     whiteSpace: 'nowrap',
-    fontFamily: "'Inter', system-ui, sans-serif"
+    fontFamily: 'var(--font)',
+    ...extraStyle
   };
 
   return (
     <span style={badgeStyle}>
-      {IconComp ? (
-        <IconComp size={12} strokeWidth={2.25} />
-      ) : (
-        <span
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: '50%',
-            backgroundColor: dot,
-            display: 'inline-block'
-          }}
-        />
-      )}
+      {IconComp && <IconComp size={12} strokeWidth={2.25} />}
       {label}
     </span>
   );

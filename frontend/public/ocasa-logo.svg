@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 184 40" fill="none" role="img" aria-label="OCASA">
+  <!-- Marca OCASA: tipografía en negro corporativo (#15272B) + flecha calypso (#0099A8) -->
+  <text
+    x="2"
+    y="30"
+    fill="#15272B"
+    font-family="'Segoe UI', 'Montserrat', system-ui, -apple-system, Arial, sans-serif"
+    font-size="29"
+    font-weight="800"
+    letter-spacing="2.5"
+  >OCASA</text>
+  <!-- Flecha dinámica calypso OCASA -->
+  <path d="M138 20H168" stroke="#0099A8" stroke-width="4.2" stroke-linecap="round" />
+  <path d="M159 10L172 20L159 30" stroke="#0099A8" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

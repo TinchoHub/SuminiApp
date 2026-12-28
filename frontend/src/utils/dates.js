@@ -3,12 +3,27 @@
  * El polyfill condicional de Temporal se carga en main.jsx cuando el navegador no lo soporta nativamente.
  */
 
-export function getTodayPlainDate() {
-  return globalThis.Temporal.Now.plainDateISO();
+export const APP_TIMEZONE = 'America/Argentina/Buenos_Aires';
+
+export function getTodayPlainDate(timeZone = APP_TIMEZONE) {
+  try {
+    return globalThis.Temporal.Now.plainDateISO(timeZone);
+  } catch {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+    const year = parts.find((p) => p.type === 'year')?.value;
+    const month = parts.find((p) => p.type === 'month')?.value;
+    const day = parts.find((p) => p.type === 'day')?.value;
+    return globalThis.Temporal.PlainDate.from(`${year}-${month}-${day}`);
+  }
 }
 
-export function getTodayISO() {
-  return getTodayPlainDate().toString();
+export function getTodayISO(timeZone = APP_TIMEZONE) {
+  return getTodayPlainDate(timeZone).toString();
 }
 
 export function parsePlainDate(isoString) {
