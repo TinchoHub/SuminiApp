@@ -458,7 +458,7 @@ export function createOrdenesRouter({
     })
   );
 
-  // POST: Registrar Recepción de Mercadería (unificado: permiso RECEPCION_MERCADERIA, tabla orden_compra_items, estados ENTREGADO_*)
+  // POST: Registrar Recepción de Mercadería (estrictamente atómico vía RPC registrar_recepcion_oc)
   router.post(
     '/:id/recibir',
     autenticarUsuario,
@@ -476,179 +476,62 @@ export function createOrdenesRouter({
         throw new AppError('Debés ingresar al menos una cantidad mayor a 0.', 400);
       }
 
-      const recibidoPor = req.user?.nombre || req.user?.email || 'Sistema';
-
-      // Verificar existencia y estado de la OC
-      const { data: oc, error: ocErr } = await supabase
-        .from('ordenes_compra')
-        .select('*, orden_compra_items(*)')
-        .eq('id', id)
-        .maybeSingle();
-
-      if (ocErr) throw new AppError(ocErr.message, 500);
-      if (!oc) throw new AppError('Orden de Compra no encontrada.', 404);
-      if (esEstadoCerrado(oc.estado)) {
-        throw new AppError('La Orden de Compra ya está entregada totalmente o anulada.', 409);
-      }
-
-      // 1. Intentar vía RPC transaccional (si la migración 001 ya fue aplicada en Supabase)
-      if (typeof supabase.rpc === 'function') {
-        const { data: rpcData, error: rpcErr } = await supabase.rpc('registrar_recepcion_oc', {
-          p_orden_compra_id: id,
-          p_items: itemsPositivos,
-          p_recibido_por: recibidoPor,
-          p_usuario_id: req.user?.id || null,
-          p_numero_remito: numeroRemito,
-          p_observaciones: observaciones
-        });
-
-        if (!rpcErr && rpcData) {
-          const { data: ocFinal } = await supabase
-            .from('ordenes_compra')
-            .select(OC_SELECT_WITH_RELATIONS)
-            .eq('id', id)
-            .single();
-          return res.json({
-            ok: true,
-            data: ocFinal,
-            estado: rpcData.estado,
-            mensaje: 'Recepción registrada con éxito.'
-          });
-        }
-
-        // Si el error NO es "función inexistente", propagar el error real
-        const isMissingFn =
-          rpcErr?.code === 'PGRST202' ||
-          /Could not find the function|does not exist/i.test(rpcErr?.message || '');
-        if (rpcErr && !isMissingFn) {
-          throw new AppError(rpcErr.message, 400);
-        }
-      }
-
-      // 2. Fallback seguro sobre orden_compra_items cuando la RPC aún no está instalada
-      const detalleAplicado = [];
-      for (const itemIngreso of itemsPositivos) {
-        const cantNumber = Number(itemIngreso.cantidad_ingresada);
-        const detalleActual = (oc.orden_compra_items || []).find(
-          (d) => d.id === itemIngreso.item_id
+      if (typeof supabase.rpc !== 'function') {
+        throw new AppError(
+          'El servicio de recepción atómica no está disponible en este cliente.',
+          503
         );
-        if (!detalleActual) continue;
+      }
 
-        const cantRecibidaPrevia = Number(detalleActual.cantidad_recibida || 0);
-        const nuevaCantRecibida = cantRecibidaPrevia + cantNumber;
+      const recibidoPor = req.user?.nombre || req.user?.email || 'Sistema';
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('registrar_recepcion_oc', {
+        p_orden_compra_id: id,
+        p_items: itemsPositivos,
+        p_recibido_por: recibidoPor,
+        p_usuario_id: req.user?.id || null,
+        p_numero_remito: numeroRemito,
+        p_observaciones: observaciones
+      });
 
-        const { error: updItemErr } = await supabase
-          .from('orden_compra_items')
-          .update({ cantidad_recibida: nuevaCantRecibida })
-          .eq('id', itemIngreso.item_id);
-
-        if (updItemErr) throw new AppError(updItemErr.message, 400);
-
-        if (detalleActual.producto_id) {
-          let stockActualizado = false;
-          if (typeof supabase.rpc === 'function') {
-            const { error: stockRpcErr } = await supabase.rpc('incrementar_stock_producto', {
-              p_producto_id: detalleActual.producto_id,
-              p_cantidad: cantNumber
-            });
-            if (!stockRpcErr) stockActualizado = true;
-          }
-
-          if (!stockActualizado) {
-            const { data: prod } = await supabase
-              .from('productos')
-              .select('stock')
-              .eq('id', detalleActual.producto_id)
-              .maybeSingle();
-
-            const stockActual = Number(prod?.stock || 0);
-            await supabase
-              .from('productos')
-              .update({ stock: stockActual + cantNumber })
-              .eq('id', detalleActual.producto_id);
-          }
+      if (rpcErr) {
+        const isMissingFn =
+          rpcErr.code === 'PGRST202' ||
+          /Could not find the function|does not exist/i.test(rpcErr.message || '');
+        if (isMissingFn) {
+          throw new AppError(
+            'La función atómica registrar_recepcion_oc no está instalada en la base de datos (aplicá migración 003).',
+            503
+          );
         }
-
-        detalleAplicado.push({
-          item_id: itemIngreso.item_id,
-          producto_id: detalleActual.producto_id,
-          cantidad_ingresada: cantNumber
-        });
+        if (rpcErr.code === 'P0002') {
+          throw new AppError(rpcErr.message || 'Orden de Compra no encontrada.', 404);
+        }
+        if (rpcErr.code === 'P0001') {
+          throw new AppError(
+            rpcErr.message || 'La Orden de Compra ya está entregada totalmente o anulada.',
+            409
+          );
+        }
+        if (rpcErr.code === '22023' || rpcErr.code === '22P02') {
+          throw new AppError(rpcErr.message || 'Datos de recepción inválidos.', 400);
+        }
+        throw new AppError(rpcErr.message || 'Error al registrar la recepción.', 500);
       }
 
-      const { data: detallesActualizados } = await supabase
-        .from('orden_compra_items')
-        .select('cantidad_solicitada, cantidad_recibida')
-        .eq('orden_compra_id', id);
-
-      let totalSolicitado = 0;
-      let totalRecibido = 0;
-      let todoEntregado = (detallesActualizados || []).length > 0;
-
-      for (const d of detallesActualizados || []) {
-        const sol = Number(d.cantidad_solicitada || 0);
-        const rec = Number(d.cantidad_recibida || 0);
-        totalSolicitado += sol;
-        totalRecibido += rec;
-        if (rec < sol) todoEntregado = false;
-      }
-
-      let nuevoEstado = normalizarEstadoOC(oc.estado);
-      if (todoEntregado && totalSolicitado > 0) {
-        nuevoEstado = ESTADOS_OC.ENTREGADO_TOTAL;
-      } else if (totalRecibido > 0) {
-        nuevoEstado = ESTADOS_OC.ENTREGADO_PARCIAL;
-      }
-
-      let updateRes = await supabase
+      const { data: ocFinal, error: fetchErr } = await supabase
         .from('ordenes_compra')
-        .update({
-          estado: nuevoEstado,
-          fecha_recepcion: new Date().toISOString(),
-          recibido_por: recibidoPor
-        })
+        .select(OC_SELECT_WITH_RELATIONS)
         .eq('id', id)
-        .select()
         .single();
 
-      if (updateRes.error && /column .* does not exist/i.test(updateRes.error.message || '')) {
-        updateRes = await supabase
-          .from('ordenes_compra')
-          .update({ estado: nuevoEstado })
-          .eq('id', id)
-          .select()
-          .single();
-      }
+      if (fetchErr) throw new AppError(fetchErr.message, 500);
 
-      if (updateRes.error) throw new AppError(updateRes.error.message, 400);
-
-      if (nuevoEstado === ESTADOS_OC.ENTREGADO_TOTAL) {
-        await supabase
-          .from('turnos')
-          .update({ estado: 'COMPLETADO' })
-          .eq('orden_compra_id', id);
-      }
-
-      // Intentar registrar historial en tabla recepciones (si existe)
-      await supabase
-        .from('recepciones')
-        .insert([
-          {
-            orden_compra_id: id,
-            numero_remito: numeroRemito,
-            observaciones,
-            recibido_por: recibidoPor,
-            usuario_id: req.user?.id || null,
-            detalle: detalleAplicado
-          }
-        ])
-        .then(() => null)
-        .catch(() => null);
+      const puedeVerToken = await tienePermisoUsuario(req.user, 'ORDENES_CREAR');
 
       return res.json({
         ok: true,
-        data: updateRes.data,
-        estado: nuevoEstado,
+        data: sanitizarOCParaRol(ocFinal, puedeVerToken),
+        estado: rpcData?.estado || normalizarEstadoOC(ocFinal?.estado),
         mensaje: 'Recepción registrada con éxito.'
       });
     })

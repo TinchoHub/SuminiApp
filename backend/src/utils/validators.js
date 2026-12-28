@@ -83,7 +83,10 @@ export const ocUpdateSchema = z
 
 export const recepcionItemSchema = z.object({
   item_id: z.string().uuid('ID de ítem inválido.'),
-  cantidad_ingresada: z.coerce.number().min(0, 'La cantidad ingresada no puede ser negativa.')
+  cantidad_ingresada: z.coerce
+    .number()
+    .int('La cantidad ingresada debe ser un número entero.')
+    .min(0, 'La cantidad ingresada no puede ser negativa.')
 });
 
 export const recepcionBodySchema = z.union([

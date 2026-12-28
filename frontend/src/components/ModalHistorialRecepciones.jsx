@@ -74,7 +74,7 @@ export function ModalHistorialRecepciones({ isOpen, onClose, oc }) {
               <IconInfo size={16} />
               <span>
                 Para ver el historial detallado de remitos, aplicá la migración{' '}
-                <code>supabase/migrations/001_schema_and_rpcs.sql</code> en Supabase.
+                <code>supabase/migrations/003_recepciones_y_rpc.sql</code> en Supabase.
               </span>
             </div>
           ) : recepciones.length === 0 ? (

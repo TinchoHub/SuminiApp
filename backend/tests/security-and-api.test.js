@@ -184,7 +184,27 @@ function createMockSupabase({
     from(table) {
       return makeBuilder(table);
     },
-    async rpc() {
+    async rpc(fnName, params) {
+      if (fnName === 'registrar_recepcion_oc') {
+        const oc = db.ordenes_compra.find((o) => o.id === params.p_orden_compra_id);
+        if (!oc) return { data: null, error: { code: 'P0002', message: 'Orden de Compra no encontrada' } };
+        if (['ANULADA', 'ENTREGADO_TOTAL'].includes(oc.estado)) {
+          return { data: null, error: { code: 'P0001', message: 'OC cerrada' } };
+        }
+        for (const it of params.p_items) {
+          const row = db.orden_compra_items.find(
+            (r) => r.id === it.item_id && r.orden_compra_id === oc.id
+          );
+          if (!row) return { data: null, error: { code: '22023', message: 'Ítem no pertenece a la OC' } };
+          row.cantidad_recibida = Number(row.cantidad_recibida || 0) + Number(it.cantidad_ingresada);
+          const prod = db.productos.find((p) => p.id === row.producto_id);
+          if (prod) prod.stock = Number(prod.stock || 0) + Number(it.cantidad_ingresada);
+        }
+        const ocItems = db.orden_compra_items.filter((r) => r.orden_compra_id === oc.id);
+        const todosCompletos = ocItems.every((r) => Number(r.cantidad_recibida || 0) >= Number(r.cantidad_solicitada));
+        oc.estado = todosCompletos ? 'ENTREGADO_TOTAL' : 'ENTREGADO_PARCIAL';
+        return { data: { estado: oc.estado }, error: null };
+      }
       return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
     }
   };
