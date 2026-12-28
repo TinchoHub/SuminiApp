@@ -6,10 +6,9 @@ import {
   getTodayLocalISO,
   getDayOfWeekFromISODate,
   generateHourlySlots,
-  normalizeHourHHMM,
-  addOneHour
+  normalizeHourHHMM
 } from '../utils/dates.js';
-import { ESTADOS_OC, normalizarEstadoOC, esEstadoCerrado } from '../constants/estados.js';
+import { ESTADOS_OC, normalizarEstadoOC } from '../constants/estados.js';
 
 function tokensCoinciden(tokenA, tokenB) {
   if (!tokenA || !tokenB) return false;
@@ -139,25 +138,29 @@ export function createPortalRouter({ supabase }) {
         });
       }
 
-      let reservasQuery = supabase
-        .from('ordenes_compra')
-        .select('id, hora_turno, estado')
+      let turnosQuery = supabase
+        .from('turnos')
+        .select('orden_compra_id, hora_inicio, estado, ordenes_compra(estado)')
         .eq('fecha_turno', fecha);
 
       if (excludeOcId) {
-        reservasQuery = reservasQuery.neq('id', excludeOcId);
+        turnosQuery = turnosQuery.neq('orden_compra_id', excludeOcId);
       }
 
-      const { data: reservas, error: resErr } = await reservasQuery;
+      const { data: turnosDia, error: resErr } = await turnosQuery;
       if (resErr) throw new AppError(resErr.message, 500);
 
-      const reservasActivas = (reservas || []).filter(
-        (r) => normalizarEstadoOC(r.estado) !== ESTADOS_OC.ANULADA
-      );
+      const reservasActivas = (turnosDia || []).filter((t) => {
+        if (String(t.estado || '').toUpperCase() === 'CANCELADO') return false;
+        const estadoOc = Array.isArray(t.ordenes_compra)
+          ? t.ordenes_compra[0]?.estado
+          : t.ordenes_compra?.estado;
+        return normalizarEstadoOC(estadoOc) !== ESTADOS_OC.ANULADA;
+      });
 
       const conteoPorHora = new Map();
       for (const r of reservasActivas) {
-        const h = normalizeHourHHMM(r.hora_turno);
+        const h = normalizeHourHHMM(r.hora_inicio);
         if (h) conteoPorHora.set(h, (conteoPorHora.get(h) || 0) + 1);
       }
 
@@ -192,7 +195,7 @@ export function createPortalRouter({ supabase }) {
     })
   );
 
-  // 4. Agendar turno (requiere token_acceso válido + validaciones completas)
+  // 4. Agendar turno (requiere token_acceso válido + transacción atómica en Postgres)
   router.post(
     '/portal/agendar-turno',
     asyncHandler(async (req, res) => {
@@ -204,10 +207,10 @@ export function createPortalRouter({ supabase }) {
         throw new AppError('El formato del horario seleccionado es inválido.', 400);
       }
 
-      // 1. Verificar existencia de la OC y autenticidad del token_acceso
+      // 1. Verificar existencia de la OC y autenticidad del token_acceso (comparación en tiempo constante)
       const { data: ocExistente, error: errBuscar } = await supabase
         .from('ordenes_compra')
-        .select('id, estado, token_acceso, fecha_limite_entrega')
+        .select('id, token_acceso')
         .eq('id', targetOcId)
         .maybeSingle();
 
@@ -216,140 +219,56 @@ export function createPortalRouter({ supabase }) {
         throw new AppError('Token de acceso inválido para esta Orden de Compra.', 403);
       }
 
-      if (esEstadoCerrado(ocExistente.estado)) {
+      if (typeof supabase.rpc !== 'function') {
         throw new AppError(
-          'No se puede agendar un turno para una Orden de Compra entregada o anulada.',
-          409
+          'La función atómica de turnos (agendar_turno_oc) no está disponible. Ejecutá la migración 004_turnos_atomico.sql.',
+          503
         );
       }
 
-      // 2. Validar fecha >= hoy local (zona horaria configurada) y <= fecha límite de entrega
-      const hoyStr = getTodayLocalISO();
-      if (parsed.fecha_turno < hoyStr) {
-        throw new AppError('No se pueden agendar turnos en fechas pasadas.', 400);
-      }
-
-      if (ocExistente.fecha_limite_entrega && parsed.fecha_turno > ocExistente.fecha_limite_entrega) {
-        throw new AppError(
-          `La fecha seleccionada supera la fecha límite de entrega (${ocExistente.fecha_limite_entrega}).`,
-          400
-        );
-      }
-
-      // 3. Validar día habilitado y franja horaria permitida
-      const numDiaSemana = getDayOfWeekFromISODate(parsed.fecha_turno);
-      if (numDiaSemana === null) {
-        throw new AppError('La fecha seleccionada no es válida.', 400);
-      }
-
-      const { data: configDia } = await supabase
-        .from('configuracion_disponibilidad')
-        .select('*')
-        .eq('dia_semana', numDiaSemana)
-        .maybeSingle();
-
-      if (configDia && configDia.activo === false) {
-        throw new AppError('El día seleccionado no está habilitado para recepciones.', 400);
-      }
-
-      if (configDia?.hora_inicio && configDia?.hora_fin) {
-        const slotsPermitidos = generateHourlySlots(configDia.hora_inicio, configDia.hora_fin);
-        if (!slotsPermitidos.includes(targetHora)) {
-          throw new AppError(
-            `El horario ${targetHora} hs está fuera de la franja habilitada (${configDia.hora_inicio.slice(0, 5)} a ${configDia.hora_fin.slice(0, 5)}).`,
-            400
-          );
-        }
-      }
-
-      // 4. Validar cupo horario y capacidad diaria (excluyendo OCs anuladas y la propia OC)
-      const { data: reservasDia } = await supabase
-        .from('ordenes_compra')
-        .select('id, hora_turno, estado')
-        .eq('fecha_turno', parsed.fecha_turno)
-        .neq('id', targetOcId);
-
-      const activas = (reservasDia || []).filter(
-        (r) => normalizarEstadoOC(r.estado) !== ESTADOS_OC.ANULADA
-      );
-
-      const cuposPorHora = Number(configDia?.cupos_por_hora || 1);
-      if (cuposPorHora > 0) {
-        const turnosEnEsaHora = activas.filter(
-          (r) => normalizeHourHHMM(r.hora_turno) === targetHora
-        ).length;
-
-        if (turnosEnEsaHora >= cuposPorHora) {
-          throw new AppError(
-            `El horario de las ${targetHora} hs ya se encuentra completo para el día ${parsed.fecha_turno}. Por favor seleccioná otra hora.`,
-            409
-          );
-        }
-      }
-
-      if (configDia?.capacidad_maxima && configDia.capacidad_maxima > 0) {
-        if (activas.length >= configDia.capacidad_maxima) {
-          throw new AppError(
-            `Se alcanzó el cupo máximo total de recepciones (${configDia.capacidad_maxima}) para la fecha ${parsed.fecha_turno}.`,
-            409
-          );
-        }
-      }
-
-      // 5. Actualizar cabecera de la OC
       const patenteNorm = parsed.patente_vehiculo.toUpperCase().trim();
       const choferNorm = parsed.datos_chofer ? parsed.datos_chofer.trim() : null;
 
-      const updateDataOC = {
-        fecha_turno: parsed.fecha_turno,
-        hora_turno: targetHora,
-        estado: ESTADOS_OC.TURNO_SOLICITADO,
-        patente_vehiculo: patenteNorm,
-        datos_chofer: choferNorm
-      };
+      // 2. Validar cupos y persistir el turno en una única transacción atómica en Postgres
+      const { data: rpcData, error: rpcError } = await supabase.rpc('agendar_turno_oc', {
+        p_orden_compra_id: targetOcId,
+        p_fecha_turno: parsed.fecha_turno,
+        p_hora_inicio: targetHora,
+        p_patente_vehiculo: patenteNorm,
+        p_datos_chofer: choferNorm,
+        p_hoy_local: getTodayLocalISO()
+      });
 
-      const { data: ocActualizada, error: errOC } = await supabase
-        .from('ordenes_compra')
-        .update(updateDataOC)
-        .eq('id', targetOcId)
-        .select()
-        .single();
+      if (rpcError) {
+        const msg = rpcError.message || 'Error al agendar el turno.';
+        const code = rpcError.code;
 
-      if (errOC) throw new AppError(errOC.message, 400);
-
-      // 6. Actualizar o insertar registro en tabla turnos (sin dejar hueco si falla)
-      const horaFinStr = addOneHour(targetHora) || targetHora;
-      const { data: turnoPrevio } = await supabase
-        .from('turnos')
-        .select('id')
-        .eq('orden_compra_id', targetOcId)
-        .maybeSingle();
-
-      const datosTurno = {
-        orden_compra_id: targetOcId,
-        fecha_turno: parsed.fecha_turno,
-        hora_inicio: targetHora,
-        hora_fin: horaFinStr,
-        patente_vehiculo: patenteNorm,
-        datos_chofer: choferNorm,
-        estado: 'SOLICITADO'
-      };
-
-      if (turnoPrevio?.id) {
-        const { error: errUpdTurno } = await supabase
-          .from('turnos')
-          .update(datosTurno)
-          .eq('id', turnoPrevio.id);
-        if (errUpdTurno) throw new AppError(errUpdTurno.message, 500);
-      } else {
-        const { error: errInsTurno } = await supabase.from('turnos').insert([datosTurno]);
-        if (errInsTurno) throw new AppError(errInsTurno.message, 500);
+        if (code === 'PGRST202' || /could not find the function/i.test(msg)) {
+          throw new AppError(
+            'La función atómica de turnos (agendar_turno_oc) no está instalada en la base de datos. Ejecutá la migración 004_turnos_atomico.sql.',
+            503
+          );
+        }
+        if (code === 'P0002') {
+          throw new AppError(msg, 404);
+        }
+        if (code === 'P0001') {
+          throw new AppError(msg, 409);
+        }
+        if (code === '22023' || code === '22P02' || code === '22007') {
+          throw new AppError(msg, 400);
+        }
+        throw new AppError(msg, 500);
       }
 
       return res.json({
         ok: true,
         mensaje: 'Turno agendado con éxito.',
-        data: ocActualizada
+        data: {
+          id: targetOcId,
+          estado: rpcData?.estado || ESTADOS_OC.TURNO_SOLICITADO,
+          turno: rpcData?.turno || null
+        }
       });
     })
   );

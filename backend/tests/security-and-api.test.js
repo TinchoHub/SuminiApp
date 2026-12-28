@@ -205,6 +205,31 @@ function createMockSupabase({
         oc.estado = todosCompletos ? 'ENTREGADO_TOTAL' : 'ENTREGADO_PARCIAL';
         return { data: { estado: oc.estado }, error: null };
       }
+      if (fnName === 'agendar_turno_oc') {
+        const oc = db.ordenes_compra.find((o) => o.id === params.p_orden_compra_id);
+        if (!oc) return { data: null, error: { code: 'P0002', message: 'Orden de Compra no encontrada.' } };
+        if (['ANULADA', 'ENTREGADO_TOTAL', 'ENTREGADO', 'RECIBIDA'].includes(oc.estado)) {
+          return { data: null, error: { code: 'P0001', message: 'OC cerrada' } };
+        }
+        const turnoExistente = db.turnos.find((t) => t.orden_compra_id === oc.id);
+        const turno = {
+          id: turnoExistente?.id || `gen-turno-${Date.now()}`,
+          orden_compra_id: oc.id,
+          fecha_turno: params.p_fecha_turno,
+          hora_inicio: `${params.p_hora_inicio}:00`,
+          hora_fin: `${String(Number(params.p_hora_inicio.slice(0, 2)) + 1).padStart(2, '0')}:00:00`,
+          patente_vehiculo: String(params.p_patente_vehiculo || '').toUpperCase().trim(),
+          datos_chofer: params.p_datos_chofer || null,
+          estado: 'SOLICITADO'
+        };
+        if (turnoExistente) {
+          Object.assign(turnoExistente, turno);
+        } else {
+          db.turnos.push(turno);
+        }
+        oc.estado = 'TURNO_SOLICITADO';
+        return { data: { oc_id: oc.id, estado: 'TURNO_SOLICITADO', turno }, error: null };
+      }
       return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
     }
   };
@@ -355,7 +380,7 @@ describe('Seguridad y reglas críticas del backend', () => {
     });
     expect(resOk.status).toBe(200);
     expect(resOk.body.data.estado).toBe('TURNO_SOLICITADO');
-    expect(resOk.body.data.patente_vehiculo).toBe('AA123BB');
+    expect(resOk.body.data.turno.patente_vehiculo).toBe('AA123BB');
   });
 
   it('impide que un admin elimine su propia cuenta o cambie su propio rol', async () => {
