@@ -37,6 +37,13 @@
 
 html {
   background: var(--bg);
+  scrollbar-gutter: stable;
+}
+
+@supports not (scrollbar-gutter: stable) {
+  html {
+    overflow-y: scroll;
+  }
 }
 
 body {
@@ -678,6 +685,8 @@ body {
    ========================================================================== */
 .dep-table-wrap {
   overflow-x: auto;
+  scroll-padding-inline: 12px;
+  min-height: 420px;
   background: #FFFFFF;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -691,7 +700,7 @@ body {
 
 table.dep-table {
   width: 100%;
-  min-width: 1180px;
+  min-width: 1000px;
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -703,31 +712,31 @@ table.dep-table {
 }
 
 .dep-col-emision {
-  width: 9.5%;
-}
-
-.dep-col-limite {
-  width: 9.5%;
-}
-
-.dep-col-proveedor {
-  width: 16%;
-}
-
-.dep-col-insumos {
-  width: 16%;
-}
-
-.dep-col-turno {
   width: 10%;
 }
 
+.dep-col-limite {
+  width: 10%;
+}
+
+.dep-col-proveedor {
+  width: 15%;
+}
+
+.dep-col-insumos {
+  width: 15%;
+}
+
+.dep-col-turno {
+  width: 11%;
+}
+
 .dep-col-estado {
-  width: 13%;
+  width: 14%;
 }
 
 .dep-col-acciones {
-  width: 16%;
+  width: 15%;
 }
 
 .dep-table thead {
@@ -766,7 +775,7 @@ table.dep-table {
   padding: 7px 8px;
   border-bottom: 1px solid var(--line);
   white-space: normal;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .dep-col-filter-input {
@@ -999,7 +1008,7 @@ table.dep-table {
    ESTADOS, SPLASH Y LOGIN RESPONSIVO
    ========================================================================== */
 .dep-empty {
-  padding: 40px 24px;
+  padding: 64px 24px;
   text-align: center;
   color: var(--soft);
   font-size: 14px;
@@ -1304,6 +1313,9 @@ dialog::backdrop {
    RESPONSIVE SHELL & LAYOUTS
    ========================================================================== */
 @media (max-width: 720px) {
+  .dep-table-wrap {
+    min-height: 300px;
+  }
   .dep-topbar-inner {
     padding: 10px 14px;
   }
