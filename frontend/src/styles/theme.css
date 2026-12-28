@@ -85,7 +85,7 @@ body {
 .dep-topbar-inner {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 12px 20px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -100,8 +100,17 @@ body {
   min-width: 0;
 }
 
+/* Área de resguardo OCASA: fondo blanco puro y margen mínimo equivalente a la altura de la flecha (28px) */
+.dep-brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  background: #FFFFFF;
+  padding: 28px;
+  flex-shrink: 0;
+}
+
 .dep-brand-logo {
-  height: 30px;
+  height: 28px;
   width: auto;
   object-fit: contain;
   display: block;
@@ -250,11 +259,11 @@ body {
   padding: 20px 20px 36px;
 }
 
-/* Pie de página compacto con logo OCASA */
+/* Pie de página con logo OCASA sobre fondo blanco y área de resguardo */
 .dep-footer {
   background: #FFFFFF;
   border-top: 1px solid var(--line);
-  padding: 14px 20px;
+  padding: 0 20px;
 }
 
 .dep-footer-inner {
@@ -272,14 +281,22 @@ body {
 .dep-footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dep-footer-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  background: #FFFFFF;
+  padding: 28px;
+  flex-shrink: 0;
 }
 
 .dep-footer-logo {
-  height: 16px;
+  height: 28px;
   width: auto;
   object-fit: contain;
-  opacity: 0.85;
   display: block;
 }
 

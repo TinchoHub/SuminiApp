@@ -443,7 +443,19 @@ export default function App() {
   if (checkingAuth) {
     return (
       <div className="dep-splash">
-        <img src="/ocasa-logo.svg" alt="OCASA" style={{ height: 34, objectFit: 'contain' }} />
+        <div
+          style={{
+            display: 'inline-flex',
+            backgroundColor: '#FFFFFF',
+            padding: '32px'
+          }}
+        >
+          <img
+            src="/ocasa-logo.svg"
+            alt="OCASA"
+            style={{ height: '32px', width: 'auto', objectFit: 'contain', display: 'block' }}
+          />
+        </div>
         <div className="dep-spinner" role="status" aria-label="Cargando" />
         <p style={{ margin: 0, fontSize: 13.5 }}>Cargando SuminiApp...</p>
       </div>
@@ -475,7 +487,9 @@ export default function App() {
       <header className="dep-topbar">
         <div className="dep-topbar-inner">
           <div className="dep-brand-group">
-            <img src="/ocasa-logo.svg" alt="OCASA" className="dep-brand-logo" />
+            <div className="dep-brand-logo-wrap">
+              <img src="/ocasa-logo.svg" alt="OCASA" className="dep-brand-logo" />
+            </div>
             <div className="dep-brand-divider" aria-hidden="true" />
             <div className="dep-brand-titles">
               <h1 className="dep-brand-title">SuminiApp · Control de Depósito</h1>
@@ -1006,11 +1020,13 @@ export default function App() {
         </div>
       </main>
 
-      {/* Pie de página compacto con logo OCASA */}
+      {/* Pie de página con logo OCASA */}
       <footer className="dep-footer">
         <div className="dep-footer-inner">
           <div className="dep-footer-brand">
-            <img src="/ocasa-logo.svg" alt="OCASA" className="dep-footer-logo" />
+            <div className="dep-footer-logo-wrap">
+              <img src="/ocasa-logo.svg" alt="OCASA" className="dep-footer-logo" />
+            </div>
             <span>SuminiApp · Control de Depósito y Compras</span>
           </div>
           <span>Operaciones Logísticas</span>

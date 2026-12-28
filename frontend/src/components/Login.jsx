@@ -41,18 +41,18 @@ export function Login({ onLoginSuccess }) {
       <div style={brandPanelStyle}>
         <div style={brandGlowStyle} aria-hidden="true" />
         <div style={{ position: 'relative', zIndex: 1 }}>
-          <img
-            src="/ocasa-logo.svg"
-            alt="OCASA"
-            style={{
-              height: '32px',
-              width: 'auto',
-              objectFit: 'contain',
-              filter: 'brightness(0) invert(1)',
-              marginBottom: '28px',
-              display: 'block'
-            }}
-          />
+          <div style={logoPlaqueStyle}>
+            <img
+              src="/ocasa-logo.svg"
+              alt="OCASA"
+              style={{
+                height: '32px',
+                width: 'auto',
+                objectFit: 'contain',
+                display: 'block'
+              }}
+            />
+          </div>
           <h2 style={brandTitleStyle}>SuminiApp · Control de Depósito</h2>
           <p style={brandTextStyle}>
             Gestión centralizada de órdenes de compra, turnos de recepción y control de mercadería.
@@ -136,11 +136,18 @@ export function Login({ onLoginSuccess }) {
           </form>
 
           <div style={cardFooterStyle}>
-            <img
-              src="/ocasa-logo.svg"
-              alt="OCASA"
-              style={{ height: '16px', opacity: 0.85, objectFit: 'contain' }}
-            />
+            <div style={footerLogoWrapStyle}>
+              <img
+                src="/ocasa-logo.svg"
+                alt="OCASA"
+                style={{
+                  height: '28px',
+                  width: 'auto',
+                  objectFit: 'contain',
+                  display: 'block'
+                }}
+              />
+            </div>
             <span>SuminiApp</span>
           </div>
         </div>
@@ -168,6 +175,22 @@ const brandGlowStyle = {
   height: '360px',
   borderRadius: '50%',
   background: 'radial-gradient(circle, rgba(0,153,168,0.45), transparent 68%)'
+};
+
+const logoPlaqueStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  backgroundColor: '#FFFFFF',
+  borderRadius: '9px',
+  padding: '32px',
+  marginBottom: '28px'
+};
+
+const footerLogoWrapStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  backgroundColor: '#FFFFFF',
+  padding: '28px'
 };
 
 const brandTitleStyle = {

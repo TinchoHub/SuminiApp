@@ -254,11 +254,13 @@ export default function AgendarTurno() {
       <div style={styles.card}>
         {/* Cabecera corporativa OCASA en la tarjeta central */}
         <div style={styles.brandHeader}>
-          <img
-            src="/ocasa-logo.svg"
-            alt="OCASA"
-            style={{ height: 28, width: 'auto', objectFit: 'contain', display: 'block' }}
-          />
+          <div style={styles.logoWrap}>
+            <img
+              src="/ocasa-logo.svg"
+              alt="OCASA"
+              style={{ height: '28px', width: 'auto', objectFit: 'contain', display: 'block' }}
+            />
+          </div>
           <span style={styles.kicker}>Portal del Proveedor</span>
         </div>
 
@@ -503,11 +505,13 @@ export default function AgendarTurno() {
         )}
 
         <div style={styles.cardFooter}>
-          <img
-            src="/ocasa-logo.svg"
-            alt="OCASA"
-            style={{ height: 16, width: 'auto', opacity: 0.85, objectFit: 'contain' }}
-          />
+          <div style={styles.logoWrap}>
+            <img
+              src="/ocasa-logo.svg"
+              alt="OCASA"
+              style={{ height: '28px', width: 'auto', objectFit: 'contain', display: 'block' }}
+            />
+          </div>
           <span>SuminiApp · Control de Depósito</span>
         </div>
       </div>
@@ -551,9 +555,16 @@ const styles = {
     justifyContent: 'space-between',
     gap: 12,
     flexWrap: 'wrap',
-    paddingBottom: 16,
+    paddingBottom: 8,
     marginBottom: 20,
     borderBottom: '1px solid var(--line)'
+  },
+  logoWrap: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    padding: 28,
+    flexShrink: 0
   },
   kicker: {
     display: 'inline-flex',
