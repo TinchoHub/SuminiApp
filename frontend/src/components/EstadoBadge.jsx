@@ -1,7 +1,8 @@
 import { IconClock, IconCalendar, IconCheck, IconPackage, IconTruck, IconBan } from './Icon';
+import { getEstadoLabel } from '../utils/ordenesFilter';
 
 export function EstadoBadge({ estado }) {
-  let label;
+  const label = getEstadoLabel(estado);
   let bg = '#EFEFEF';
   let color = '#15272B';
   let border = '#CBD5D8';
@@ -11,7 +12,6 @@ export function EstadoBadge({ estado }) {
 
   switch (estado) {
     case 'PENDIENTE_TURNO':
-      label = 'Pendiente Turno';
       bg = '#FFF5E6';
       color = '#7A4500';
       border = '#FFAB40';
@@ -19,7 +19,6 @@ export function EstadoBadge({ estado }) {
       break;
 
     case 'TURNO_SOLICITADO':
-      label = 'Turno Solicitado';
       bg = '#F4FAFB';
       color = '#056572';
       border = '#0099A8';
@@ -28,7 +27,6 @@ export function EstadoBadge({ estado }) {
       break;
 
     case 'TURNO_CONFIRMADO':
-      label = 'Turno Confirmado';
       bg = '#E8F5F6';
       color = '#056572';
       border = '#056572';
@@ -37,7 +35,6 @@ export function EstadoBadge({ estado }) {
 
     case 'ENTREGADO_PARCIAL':
     case 'RECIBIDA_PARCIAL':
-      label = 'Entregado Parcial';
       bg = '#D5EEF1';
       color = '#034B54';
       border = '#0099A8';
@@ -48,7 +45,6 @@ export function EstadoBadge({ estado }) {
     case 'ENTREGADO_TOTAL':
     case 'ENTREGADO':
     case 'RECIBIDA':
-      label = 'Entregado Total';
       bg = '#F1F7E8';
       color = '#2F4D0D';
       border = '#8FBF4C';
@@ -56,7 +52,6 @@ export function EstadoBadge({ estado }) {
       break;
 
     case 'ANULADA':
-      label = 'Anulada';
       bg = '#FEF2F2';
       color = '#991B1B';
       border = '#F87171';
@@ -64,7 +59,6 @@ export function EstadoBadge({ estado }) {
       break;
 
     default:
-      label = estado || 'Sin Estado';
       break;
   }
 

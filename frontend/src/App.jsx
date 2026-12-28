@@ -10,6 +10,12 @@ import {
 } from './services/api';
 import { getTodayISO } from './utils/dates';
 import { formatNumberAR } from './utils/format';
+import {
+  COLUMN_FILTERS_INITIAL,
+  normalizarTextoBusqueda,
+  getColumnDisplayTexts,
+  matchesColumnFilters
+} from './utils/ordenesFilter';
 import { Login } from './components/Login';
 import { EstadoBadge } from './components/EstadoBadge';
 import { ModalNuevaOC } from './components/ModalNuevaOC';
@@ -160,6 +166,7 @@ export default function App() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filtroRapidoId, setFiltroRapidoId] = useState('TODOS');
+  const [columnFilters, setColumnFilters] = useState(COLUMN_FILTERS_INITIAL);
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [sortField, setSortField] = useState('fecha_emision');
@@ -354,21 +361,51 @@ export default function App() {
     [filtroRapidoId]
   );
 
+  const handleColumnFilterChange = (colKey, value) => {
+    setColumnFilters((prev) => ({ ...prev, [colKey]: value }));
+    setCurrentPage(1);
+  };
+
+  const hayAlgunFiltroActivo = useMemo(() => {
+    const hayColumna = Object.values(columnFilters).some((v) => v.trim() !== '');
+    return (
+      hayColumna ||
+      searchTerm.trim() !== '' ||
+      filtroRapidoId !== 'TODOS' ||
+      Boolean(fechaDesde) ||
+      Boolean(fechaHasta)
+    );
+  }, [columnFilters, searchTerm, filtroRapidoId, fechaDesde, fechaHasta]);
+
+  const handleLimpiarFiltros = () => {
+    setColumnFilters(COLUMN_FILTERS_INITIAL);
+    setSearchTerm('');
+    setFiltroRapidoId('TODOS');
+    setFechaDesde('');
+    setFechaHasta('');
+    setCurrentPage(1);
+  };
+
   const ordenesFiltradasYOrdenadas = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
+    const query = normalizarTextoBusqueda(searchTerm);
     const estadosPermitidos = filtroActivoObj.estados;
 
     const filtradas = ordenes.filter((oc) => {
       const estadoActual = normalizarEstado(oc.estado);
       if (!estadosPermitidos.includes(estadoActual)) return false;
 
+      const turno = obtenerTurnoDeOC(oc);
+      const displayTexts = getColumnDisplayTexts(oc, { estadoNorm: estadoActual, turno });
+
+      if (!matchesColumnFilters(displayTexts, columnFilters)) return false;
+
       if (query !== '') {
-        const numeroOcMatch = oc.numero_oc?.toLowerCase().includes(query);
-        const proveedorMatch = oc.proveedores?.nombre?.toLowerCase().includes(query);
+        const numeroOcMatch = normalizarTextoBusqueda(oc.numero_oc).includes(query);
+        const proveedorMatch = normalizarTextoBusqueda(oc.proveedores?.nombre).includes(query);
         const skuMatch = oc.orden_compra_items?.some(
           (item) =>
-            item.productos?.sku?.toLowerCase().includes(query) ||
-            item.productos?.descripcion?.toLowerCase().includes(query)
+            normalizarTextoBusqueda(item.productos?.sku).includes(query) ||
+            normalizarTextoBusqueda(item.productos?.descripcion).includes(query)
         );
         return numeroOcMatch || proveedorMatch || skuMatch;
       }
@@ -383,7 +420,7 @@ export default function App() {
       if (valA > valB) return sortDir === 'asc' ? 1 : -1;
       return 0;
     });
-  }, [ordenes, filtroActivoObj, searchTerm, sortField, sortDir]);
+  }, [ordenes, filtroActivoObj, searchTerm, columnFilters, sortField, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(ordenesFiltradasYOrdenadas.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -678,24 +715,20 @@ export default function App() {
                             />
                           </label>
 
-                          {(fechaDesde || fechaHasta) && (
+                          {hayAlgunFiltroActivo && (
                             <button
                               type="button"
-                              className="dep-abtn"
-                              onClick={() => {
-                                setFechaDesde('');
-                                setFechaHasta('');
-                              }}
+                              className="dep-btn"
+                              onClick={handleLimpiarFiltros}
                             >
-                              Limpiar fechas
+                              Limpiar filtros
                             </button>
                           )}
                         </div>
 
-                        <div className="dep-count">
-                          Mostrando{' '}
+                        <div className="dep-count" aria-live="polite">
                           <strong>{formatNumberAR(ordenesFiltradasYOrdenadas.length)}</strong> de{' '}
-                          <strong>{formatNumberAR(ordenes.length)}</strong> OCs
+                          <strong>{formatNumberAR(ordenes.length)}</strong> órdenes
                         </div>
                       </div>
                     </div>
@@ -749,6 +782,96 @@ export default function App() {
                                 <th>Estado</th>
                                 <th style={{ textAlign: 'right' }}>Acciones</th>
                               </tr>
+                              <tr className="dep-filter-row">
+                                <th>
+                                  <input
+                                    type="search"
+                                    className="dep-col-filter-input"
+                                    placeholder="Filtrar..."
+                                    aria-label="Filtrar por N° OC"
+                                    value={columnFilters.numero_oc}
+                                    onChange={(e) =>
+                                      handleColumnFilterChange('numero_oc', e.target.value)
+                                    }
+                                  />
+                                </th>
+                                <th>
+                                  <input
+                                    type="search"
+                                    className="dep-col-filter-input"
+                                    placeholder="Filtrar..."
+                                    aria-label="Filtrar por fecha de emisión"
+                                    value={columnFilters.fecha_emision}
+                                    onChange={(e) =>
+                                      handleColumnFilterChange('fecha_emision', e.target.value)
+                                    }
+                                  />
+                                </th>
+                                <th>
+                                  <input
+                                    type="search"
+                                    className="dep-col-filter-input"
+                                    placeholder="Filtrar..."
+                                    aria-label="Filtrar por fecha límite"
+                                    value={columnFilters.fecha_limite_entrega}
+                                    onChange={(e) =>
+                                      handleColumnFilterChange(
+                                        'fecha_limite_entrega',
+                                        e.target.value
+                                      )
+                                    }
+                                  />
+                                </th>
+                                <th>
+                                  <input
+                                    type="search"
+                                    className="dep-col-filter-input"
+                                    placeholder="Filtrar..."
+                                    aria-label="Filtrar por proveedor"
+                                    value={columnFilters.proveedor}
+                                    onChange={(e) =>
+                                      handleColumnFilterChange('proveedor', e.target.value)
+                                    }
+                                  />
+                                </th>
+                                <th>
+                                  <input
+                                    type="search"
+                                    className="dep-col-filter-input"
+                                    placeholder="Filtrar..."
+                                    aria-label="Filtrar por insumos o progreso"
+                                    value={columnFilters.insumos}
+                                    onChange={(e) =>
+                                      handleColumnFilterChange('insumos', e.target.value)
+                                    }
+                                  />
+                                </th>
+                                <th>
+                                  <input
+                                    type="search"
+                                    className="dep-col-filter-input"
+                                    placeholder="Filtrar..."
+                                    aria-label="Filtrar por turno asignado"
+                                    value={columnFilters.turno}
+                                    onChange={(e) =>
+                                      handleColumnFilterChange('turno', e.target.value)
+                                    }
+                                  />
+                                </th>
+                                <th>
+                                  <input
+                                    type="search"
+                                    className="dep-col-filter-input"
+                                    placeholder="Filtrar..."
+                                    aria-label="Filtrar por estado"
+                                    value={columnFilters.estado}
+                                    onChange={(e) =>
+                                      handleColumnFilterChange('estado', e.target.value)
+                                    }
+                                  />
+                                </th>
+                                <th aria-hidden="true" />
+                              </tr>
                             </thead>
                             <tbody>
                               {ordenesPaginadas.length === 0 ? (
@@ -756,7 +879,21 @@ export default function App() {
                                   <td colSpan="8">
                                     <div className="dep-empty">
                                       <IconInbox size={30} />
-                                      <div>No se encontraron Órdenes de Compra.</div>
+                                      <div>
+                                        {hayAlgunFiltroActivo
+                                          ? 'No se encontraron órdenes que coincidan con los filtros aplicados.'
+                                          : 'No se encontraron Órdenes de Compra.'}
+                                      </div>
+                                      {hayAlgunFiltroActivo && (
+                                        <button
+                                          type="button"
+                                          className="dep-btn"
+                                          style={{ marginTop: 12 }}
+                                          onClick={handleLimpiarFiltros}
+                                        >
+                                          Limpiar filtros
+                                        </button>
+                                      )}
                                     </div>
                                   </td>
                                 </tr>

@@ -722,6 +722,39 @@ table.dep-table {
   background: var(--calypso-d);
 }
 
+/* Fila de filtros por columna debajo de los encabezados */
+.dep-table thead tr.dep-filter-row th {
+  background: #FFFFFF;
+  color: var(--ink);
+  font-weight: 400;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dep-col-filter-input {
+  width: 100%;
+  min-width: 105px;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.3;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #FFFFFF;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.dep-col-filter-input::placeholder {
+  color: var(--soft);
+}
+
+.dep-col-filter-input:focus {
+  outline: none;
+  border-color: var(--calypso);
+  box-shadow: 0 0 0 2px var(--calypso-t);
+}
+
 .dep-th-inner {
   display: inline-flex;
   align-items: center;
