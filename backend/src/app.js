@@ -32,13 +32,50 @@ function parseAllowedOrigins(raw) {
   return parsed.length > 0 ? parsed : DEFAULT_ALLOWED_ORIGINS;
 }
 
-export function createApp({ supabaseClient, allowedOrigins, enableRateLimit = true } = {}) {
+export function parseTrustProxy(explicitValue, env = process.env) {
+  const raw = explicitValue !== undefined ? explicitValue : env.TRUST_PROXY;
+
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    const isProdOrRender =
+      String(env.NODE_ENV || '').toLowerCase() === 'production' ||
+      String(env.RENDER || '').toLowerCase() === 'true';
+    return isProdOrRender ? 1 : false;
+  }
+
+  if (raw === true || String(raw).trim().toLowerCase() === 'true') {
+    throw new Error(
+      'TRUST_PROXY=true no está permitido porque permite falsificar X-Forwarded-For y evadir rate-limit. Usá un entero positivo (ej. 1 en Render directo) o false.'
+    );
+  }
+
+  if (raw === false) return false;
+
+  const trimmed = String(raw).trim().toLowerCase();
+  if (trimmed === 'false' || trimmed === '0') return false;
+
+  if (/^\d+$/.test(trimmed)) {
+    const hops = Number(trimmed);
+    if (hops >= 1) return hops;
+  }
+
+  throw new Error(
+    `Valor inválido para TRUST_PROXY ("${raw}"). Usá false o un número entero positivo de hops (ej. 1 en Render).`
+  );
+}
+
+export function createApp({
+  supabaseClient,
+  allowedOrigins,
+  enableRateLimit = true,
+  trustProxy,
+  rateLimitConfig = {}
+} = {}) {
   const app = express();
   const origins = Array.isArray(allowedOrigins)
     ? allowedOrigins.map(normalizeOrigin)
     : parseAllowedOrigins(process.env.ALLOWED_ORIGINS);
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', parseTrustProxy(trustProxy));
   app.use(helmet());
   app.use(
     cors({
@@ -57,34 +94,60 @@ export function createApp({ supabaseClient, allowedOrigins, enableRateLimit = tr
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
+  // Healthcheck fuera de rate-limit para que Render y monitores nunca reciban 429
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, status: 'up' });
+  });
+
   if (enableRateLimit) {
+    const windowMs = rateLimitConfig.windowMs ?? 15 * 60 * 1000;
+    const apiMax = rateLimitConfig.apiMax ?? 300;
+    const portalMax = rateLimitConfig.portalMax ?? 60;
+    const agendarTurnoMax = rateLimitConfig.agendarTurnoMax ?? 15;
+
     const apiLimiter = rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: 300,
+      windowMs,
+      max: apiMax,
       standardHeaders: true,
       legacyHeaders: false,
+      skip: (req) =>
+        req.method === 'OPTIONS' ||
+        req.path.startsWith('/portal') ||
+        req.path.startsWith('/public'),
       message: { ok: false, error: 'Demasiadas solicitudes. Intentá nuevamente más tarde.' }
     });
 
     const portalLimiter = rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: 60,
+      windowMs,
+      max: portalMax,
       standardHeaders: true,
       legacyHeaders: false,
+      skip: (req) =>
+        req.method === 'OPTIONS' ||
+        (req.method === 'POST' && req.baseUrl === '/api/portal' && req.path === '/agendar-turno'),
       message: {
         ok: false,
         error: 'Demasiados intentos en el portal público. Esperá unos minutos.'
       }
     });
 
+    const agendarTurnoLimiter = rateLimit({
+      windowMs,
+      max: agendarTurnoMax,
+      standardHeaders: true,
+      legacyHeaders: false,
+      skip: (req) => req.method === 'OPTIONS',
+      message: {
+        ok: false,
+        error: 'Demasiados intentos de agendamiento. Esperá unos minutos antes de reintentar.'
+      }
+    });
+
     app.use('/api', apiLimiter);
     app.use('/api/portal', portalLimiter);
     app.use('/api/public', portalLimiter);
+    app.post('/api/portal/agendar-turno', agendarTurnoLimiter);
   }
-
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, status: 'up' });
-  });
 
   const { autenticarUsuario, verificarPermiso, tienePermisoUsuario } =
     createAuthMiddlewares(supabaseClient);
