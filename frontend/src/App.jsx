@@ -749,6 +749,16 @@ export default function App() {
                           aria-label="Tabla de Órdenes de Compra"
                         >
                           <table className="dep-table">
+                            <colgroup>
+                              <col className="dep-col-oc" />
+                              <col className="dep-col-emision" />
+                              <col className="dep-col-limite" />
+                              <col className="dep-col-proveedor" />
+                              <col className="dep-col-insumos" />
+                              <col className="dep-col-turno" />
+                              <col className="dep-col-estado" />
+                              <col className="dep-col-acciones" />
+                            </colgroup>
                             <thead>
                               <tr>
                                 <th>N° OC</th>
@@ -875,8 +885,8 @@ export default function App() {
                             </thead>
                             <tbody>
                               {ordenesPaginadas.length === 0 ? (
-                                <tr>
-                                  <td colSpan="8">
+                                <tr className="dep-empty-row">
+                                  <td colSpan={8}>
                                     <div className="dep-empty">
                                       <IconInbox size={30} />
                                       <div>
@@ -928,9 +938,19 @@ export default function App() {
                                         <span className="dep-prov-name">
                                           {oc.proveedores?.nombre || 'Sin Proveedor'}
                                         </span>
-                                        <small className="dep-prov-mail">
-                                          {oc.proveedores?.email_contacto || oc.proveedores?.email}
-                                        </small>
+                                        {(oc.proveedores?.email_contacto ||
+                                          oc.proveedores?.email) && (
+                                          <small
+                                            className="dep-prov-mail"
+                                            title={
+                                              oc.proveedores?.email_contacto ||
+                                              oc.proveedores?.email
+                                            }
+                                          >
+                                            {oc.proveedores?.email_contacto ||
+                                              oc.proveedores?.email}
+                                          </small>
+                                        )}
                                       </td>
                                       <td>
                                         {items.map((item) => (
