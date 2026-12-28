@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import {
   supabase,
+  getMe,
   getOrdenesCompra,
   confirmarTurno,
   setUnauthorizedHandler
@@ -150,15 +151,11 @@ export default function App() {
     [userPerfil, permisos]
   );
 
-  const cargarPerfilYPermisos = useCallback(async (userId) => {
+  const cargarPerfilYPermisos = useCallback(async (accessToken) => {
     try {
-      const { data: perfil, error: perfilError } = await supabase
-        .from('perfiles')
-        .select('nombre, rol')
-        .eq('id', userId)
-        .maybeSingle();
+      const res = await getMe(accessToken);
 
-      if (perfilError || !perfil) {
+      if (!res?.ok || !res?.data) {
         setUserPerfil(null);
         setPermisos([]);
         setError(
@@ -167,37 +164,17 @@ export default function App() {
         return;
       }
 
+      const { nombre, rol, permisos: listaPermisos } = res.data;
       setError(null);
-      setUserPerfil(perfil);
-      const rolActual = perfil.rol;
-
-      if (rolActual.toUpperCase() === 'ADMIN') {
-        setPermisos([
-          'ORDENES_VER',
-          'ORDENES_CREAR',
-          'TURNO_CONFIRMAR',
-          'RECEPCION_MERCADERIA',
-          'CATALOGOS_GESTION',
-          'CONFIGURACION_CUPOS',
-          'USUARIOS_ABM',
-          'REPORTES_VER'
-        ]);
-        return;
-      }
-
-      const { data: listaPermisos, error: permError } = await supabase
-        .from('rol_permisos')
-        .select('modulo_id')
-        .eq('rol_id', rolActual);
-
-      if (!permError && listaPermisos) {
-        setPermisos(listaPermisos.map((p) => p.modulo_id));
-      } else {
-        setPermisos([]);
-      }
-    } catch {
+      setUserPerfil({ nombre, rol });
+      setPermisos(Array.isArray(listaPermisos) ? listaPermisos : []);
+    } catch (err) {
       setUserPerfil(null);
       setPermisos([]);
+      setError(
+        err?.response?.data?.error ||
+          'No se pudo cargar tu perfil de usuario. Recargá la página o contactá a un administrador.'
+      );
     }
   }, []);
 
@@ -227,7 +204,7 @@ export default function App() {
         const { data } = await supabase.auth.getSession();
         if (active && data?.session) {
           setSession(data.session);
-          await cargarPerfilYPermisos(data.session.user.id);
+          await cargarPerfilYPermisos(data.session.access_token);
         }
       } finally {
         if (active) setCheckingAuth(false);
@@ -239,7 +216,7 @@ export default function App() {
     const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
       setSession(newSession);
       if (newSession) {
-        await cargarPerfilYPermisos(newSession.user.id);
+        await cargarPerfilYPermisos(newSession.access_token);
       } else {
         setUserPerfil(null);
         setPermisos([]);
@@ -427,7 +404,7 @@ export default function App() {
       <Login
         onLoginSuccess={async (sess) => {
           setSession(sess);
-          await cargarPerfilYPermisos(sess.user.id);
+          await cargarPerfilYPermisos(sess.access_token);
         }}
       />
     );

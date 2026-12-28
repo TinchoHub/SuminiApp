@@ -338,7 +338,7 @@ describe('Seguridad y reglas críticas del backend', () => {
     expect(resOk.body.data.patente_vehiculo).toBe('AA123BB');
   });
 
-  it('impide que un admin elimine su propia cuenta o degrade al único ADMIN', async () => {
+  it('impide que un admin elimine su propia cuenta o cambie su propio rol', async () => {
     const { app } = buildFixture();
 
     const resSelfDel = await request(app)
@@ -350,7 +350,7 @@ describe('Seguridad y reglas críticas del backend', () => {
       .put(`/api/usuarios/${ADMIN_ID}`)
       .set('Authorization', 'Bearer token-admin')
       .send({ nombre: 'Admin Principal', rol: 'DEPOSITO' });
-    expect(resDemote.status).toBe(409);
+    expect(resDemote.status).toBe(403);
   });
 
   it('oculta token_acceso en GET /api/ordenes-compra a roles sin permiso ORDENES_CREAR', async () => {

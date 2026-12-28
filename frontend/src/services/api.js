@@ -6,7 +6,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
-// 1. Cliente Supabase (Auth y lectura de perfil/permisos)
+// 1. Cliente Supabase (uso exclusivo para Auth)
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // 2. Cliente Axios para el Backend Express
@@ -19,9 +19,11 @@ const api = axios.create({
 api.interceptors.request.use(
   async (config) => {
     try {
-      const { data } = await supabase.auth.getSession();
-      if (data?.session?.access_token) {
-        config.headers.Authorization = `Bearer ${data.session.access_token}`;
+      if (!config.headers.Authorization) {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.access_token) {
+          config.headers.Authorization = `Bearer ${data.session.access_token}`;
+        }
       }
     } catch (err) {
       console.error('Error obteniendo sesión/token para API:', err);
@@ -46,6 +48,14 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// --- PERFIL Y PERMISOS DEL USUARIO AUTENTICADO ---
+export const getMe = async (accessToken) =>
+  (
+    await api.get('/me', {
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined
+    })
+  ).data;
 
 // --- ENDPOINTS DE ROLES Y USUARIOS ---
 export const getUsuarios = async () => (await api.get('/usuarios')).data;

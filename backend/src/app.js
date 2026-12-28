@@ -11,6 +11,7 @@ import { createDisponibilidadRouter } from './routes/disponibilidad.routes.js';
 import { createPortalRouter } from './routes/portal.routes.js';
 import { createUsuariosRouter } from './routes/usuarios.routes.js';
 import { createRolesRouter } from './routes/roles.routes.js';
+import { createMeRouter } from './routes/me.routes.js';
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:5173',
@@ -95,6 +96,7 @@ export function createApp({ supabaseClient, allowedOrigins, enableRateLimit = tr
     tienePermisoUsuario
   };
 
+  app.use('/api/me', createMeRouter(deps));
   app.use('/api/proveedores', createProveedoresRouter(deps));
   app.use('/api/productos', createProductosRouter(deps));
   app.use('/api/ordenes-compra', createOrdenesRouter(deps));
