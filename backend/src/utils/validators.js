@@ -235,6 +235,7 @@ export const excepcionCreateSchema = z
     fecha: isoDateSchema.optional(),
     fecha_desde: isoDateSchema.optional(),
     fecha_hasta: isoDateSchema.optional(),
+    sobrescribir: z.boolean().optional().default(false),
     ...excepcionBaseFields
   })
   .superRefine((data, ctx) => {

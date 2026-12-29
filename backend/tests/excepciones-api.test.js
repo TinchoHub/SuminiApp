@@ -309,4 +309,102 @@ describe('Excepciones de disponibilidad — endpoints admin y portal público', 
       .set('Authorization', 'Bearer token-admin');
     expect(resDel.status).toBe(200);
   });
+
+  it('PUT /api/configuracion-excepciones/:id convierte error de duplicado 23505 en 409 con mensaje claro', async () => {
+    const { app } = buildExcepcionesMock({
+      rpcImpl: async () => ({
+        data: null,
+        error: {
+          code: '23505',
+          message:
+            'duplicate key value violates unique constraint "configuracion_excepciones_fecha_key"'
+        }
+      })
+    });
+
+    const res = await request(app)
+      .put(`/api/configuracion-excepciones/${EXC_1}`)
+      .set('Authorization', 'Bearer token-admin')
+      .send({
+        fecha: '2099-11-10',
+        tipo: 'CERRADO',
+        motivo: 'Cambio de fecha a día ocupado'
+      });
+
+    expect(res.status).toBe(409);
+    expect(res.body.ok).toBe(false);
+    expect(res.body.error).toMatch(/ya existe una excepción/i);
+    expect(res.body.error).toContain('2099-11-10');
+    expect(res.body.error).not.toMatch(/duplicate key|unique constraint/i);
+  });
+
+  it('POST /api/configuracion-excepciones exige confirmación explícita (sobrescribir: true) si ya existe una excepción en la fecha o rango', async () => {
+    const { app, rpcSpy } = buildExcepcionesMock({
+      excepciones: [
+        {
+          id: EXC_1,
+          fecha: '2099-11-02',
+          tipo: 'CERRADO',
+          motivo: 'Feriado'
+        }
+      ]
+    });
+
+    // 1) Alta en fecha única ya ocupada sin sobrescribir -> 409 y no invoca RPC
+    const resSingleConflict = await request(app)
+      .post('/api/configuracion-excepciones')
+      .set('Authorization', 'Bearer token-admin')
+      .send({
+        fecha: '2099-11-02',
+        tipo: 'HORARIO_ESPECIAL',
+        hora_inicio: '09:00',
+        hora_fin: '12:00'
+      });
+
+    expect(resSingleConflict.status).toBe(409);
+    expect(resSingleConflict.body.ok).toBe(false);
+    expect(resSingleConflict.body.requiere_confirmacion).toBe(true);
+    expect(resSingleConflict.body.fechas_existentes).toEqual(['2099-11-02']);
+    expect(resSingleConflict.body.error).toMatch(/ya existe una excepción/i);
+    expect(rpcSpy).not.toHaveBeenCalled();
+
+    // 2) Alta por rango que pisa la fecha existente sin sobrescribir -> 409 y no invoca RPC
+    const resRangeConflict = await request(app)
+      .post('/api/configuracion-excepciones')
+      .set('Authorization', 'Bearer token-admin')
+      .send({
+        fecha_desde: '2099-11-01',
+        fecha_hasta: '2099-11-03',
+        tipo: 'CERRADO',
+        motivo: 'Cierre extendido'
+      });
+
+    expect(resRangeConflict.status).toBe(409);
+    expect(resRangeConflict.body.requiere_confirmacion).toBe(true);
+    expect(resRangeConflict.body.fechas_existentes).toEqual(['2099-11-02']);
+    expect(rpcSpy).not.toHaveBeenCalled();
+
+    // 3) Alta con sobrescribir: true -> 201 y ejecuta RPC
+    const resConfirmed = await request(app)
+      .post('/api/configuracion-excepciones')
+      .set('Authorization', 'Bearer token-admin')
+      .send({
+        fecha: '2099-11-02',
+        tipo: 'HORARIO_ESPECIAL',
+        hora_inicio: '09:00',
+        hora_fin: '12:00',
+        sobrescribir: true
+      });
+
+    expect(resConfirmed.status).toBe(201);
+    expect(resConfirmed.body.ok).toBe(true);
+    expect(rpcSpy).toHaveBeenCalledTimes(1);
+    expect(rpcSpy).toHaveBeenCalledWith(
+      'guardar_excepcion_disponibilidad',
+      expect.objectContaining({
+        p_fecha: '2099-11-02',
+        p_tipo: 'HORARIO_ESPECIAL'
+      })
+    );
+  });
 });

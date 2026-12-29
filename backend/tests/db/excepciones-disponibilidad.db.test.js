@@ -383,4 +383,34 @@ describe('Excepciones de disponibilidad — tabla, RLS, concurrencia y RPC agend
       await restoreMiercoles();
     }
   }, 25000);
+
+  it('editar una excepción moviéndola a una fecha que ya tiene otra lanza SQLSTATE 23505', async () => {
+    try {
+      await cleanupExcepciones([JUEVES_EXC, VIERNES_EXC]);
+
+      const exc1 = await callGuardarExcepcion(pool, {
+        fecha: JUEVES_EXC,
+        tipo: 'CERRADO',
+        motivo: 'Feriado 1'
+      });
+      await callGuardarExcepcion(pool, {
+        fecha: VIERNES_EXC,
+        tipo: 'CERRADO',
+        motivo: 'Feriado 2'
+      });
+
+      const exc1Id = exc1.rows[0].res.excepcion.id;
+
+      await expect(
+        callGuardarExcepcion(pool, {
+          fecha: VIERNES_EXC,
+          tipo: 'CERRADO',
+          motivo: 'Intento duplicado',
+          excepcionId: exc1Id
+        })
+      ).rejects.toMatchObject({ code: '23505' });
+    } finally {
+      await cleanupExcepciones([JUEVES_EXC, VIERNES_EXC]);
+    }
+  }, 15000);
 });

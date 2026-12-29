@@ -85,6 +85,7 @@ function ExcepcionEditorPanel({
   selectedExc,
   esFechaPasada,
   reglaSemanalDia,
+  excepcionesPorFecha,
   onSaved,
   onDeleted
 }) {
@@ -119,9 +120,40 @@ function ExcepcionEditorPanel({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [overwritePrompt, setOverwritePrompt] = useState(null);
 
   const diaSemanalInactivo = Boolean(reglaSemanalDia && reglaSemanalDia.activo === false);
   const cuposSobreInactivo = tipo === 'CUPOS_ESPECIALES' && !usarRango && diaSemanalInactivo;
+
+  const fechasExistentesEnRango = useMemo(() => {
+    if (selectedExc || !usarRango || !fechaHasta || fechaHasta < selectedISO || !excepcionesPorFecha) {
+      return [];
+    }
+    const found = [];
+    for (const fecha of excepcionesPorFecha.keys()) {
+      if (fecha >= selectedISO && fecha <= fechaHasta) {
+        found.push(fecha);
+      }
+    }
+    return found.sort();
+  }, [selectedExc, usarRango, fechaHasta, selectedISO, excepcionesPorFecha]);
+
+  const notificarYRefrescar = async (res, { esEdicion, esRango, fechaLabel }) => {
+    if (!res?.ok) return;
+    notify(
+      esEdicion
+        ? 'Excepción actualizada con éxito.'
+        : esRango
+          ? `Excepciones guardadas del ${selectedISO} al ${fechaHasta}.`
+          : `Excepción guardada para el ${selectedISO}.`,
+      { type: 'success' }
+    );
+    await onSaved({
+      fechaLabel,
+      turnosAfectados: Array.isArray(res.turnos_afectados) ? res.turnos_afectados : [],
+      excedentesPorHora: Array.isArray(res.excedentes_por_hora) ? res.excedentes_por_hora : []
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -162,46 +194,59 @@ function ExcepcionEditorPanel({
       motivo: motivo.trim() || null
     };
 
+    const esEdicion = Boolean(selectedExc && !usarRango);
+    const esRango = Boolean(!esEdicion && usarRango && fechaHasta && fechaHasta > selectedISO);
+    const fechaLabel = esRango ? `${selectedISO} al ${fechaHasta}` : selectedISO;
+    const createPayload = esRango
+      ? { fecha_desde: selectedISO, fecha_hasta: fechaHasta, ...payload }
+      : { fecha: selectedISO, ...payload };
+
     try {
       setSaving(true);
-      let res;
-      if (selectedExc && !usarRango) {
-        res = await updateExcepcionDisponibilidad(selectedExc.id, {
-          fecha: selectedISO,
-          ...payload
-        });
-      } else if (usarRango && fechaHasta && fechaHasta > selectedISO) {
-        res = await createExcepcionDisponibilidad({
-          fecha_desde: selectedISO,
-          fecha_hasta: fechaHasta,
-          ...payload
-        });
-      } else {
-        res = await createExcepcionDisponibilidad({
-          fecha: selectedISO,
-          ...payload
-        });
-      }
+      const res = esEdicion
+        ? await updateExcepcionDisponibilidad(selectedExc.id, {
+            fecha: selectedISO,
+            ...payload
+          })
+        : await createExcepcionDisponibilidad(createPayload);
 
-      if (res.ok) {
-        const fechaLabel =
-          usarRango && fechaHasta > selectedISO ? `${selectedISO} al ${fechaHasta}` : selectedISO;
-        notify(
-          selectedExc && !usarRango
-            ? 'Excepción actualizada con éxito.'
-            : usarRango && fechaHasta > selectedISO
-              ? `Excepciones guardadas del ${selectedISO} al ${fechaHasta}.`
-              : `Excepción guardada para el ${selectedISO}.`,
-          { type: 'success' }
-        );
-        await onSaved({
-          fechaLabel,
-          turnosAfectados: Array.isArray(res.turnos_afectados) ? res.turnos_afectados : [],
-          excedentesPorHora: Array.isArray(res.excedentes_por_hora) ? res.excedentes_por_hora : []
-        });
-      }
+      await notificarYRefrescar(res, { esEdicion, esRango, fechaLabel });
     } catch (err) {
+      if (
+        !esEdicion &&
+        err.response?.status === 409 &&
+        err.response?.data?.requiere_confirmacion
+      ) {
+        setOverwritePrompt({
+          payload: createPayload,
+          esRango,
+          fechaLabel,
+          fechasExistentes: Array.isArray(err.response.data.fechas_existentes)
+            ? err.response.data.fechas_existentes
+            : [selectedISO]
+        });
+        return;
+      }
       setFormError(err.response?.data?.error || 'Error al guardar la excepción.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmOverwrite = async () => {
+    if (!overwritePrompt) return;
+    const { payload: createPayload, esRango, fechaLabel } = overwritePrompt;
+    setOverwritePrompt(null);
+    setFormError(null);
+    try {
+      setSaving(true);
+      const res = await createExcepcionDisponibilidad({
+        ...createPayload,
+        sobrescribir: true
+      });
+      await notificarYRefrescar(res, { esEdicion: false, esRango, fechaLabel });
+    } catch (err) {
+      setFormError(err.response?.data?.error || 'Error al sobrescribir la excepción.');
     } finally {
       setSaving(false);
     }
@@ -369,6 +414,22 @@ function ExcepcionEditorPanel({
                     required={usarRango}
                     style={inputStyle}
                   />
+                  {fechasExistentesEnRango.length > 0 && (
+                    <div
+                      className="dep-exc-warn-inline"
+                      role="status"
+                      style={{ marginTop: '8px', marginBottom: 0 }}
+                    >
+                      <IconAlert size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                      <span>
+                        El rango incluye{' '}
+                        {fechasExistentesEnRango.length === 1
+                          ? `1 fecha que ya tiene excepción (${fechasExistentesEnRango[0]})`
+                          : `${fechasExistentesEnRango.length} fechas que ya tienen excepción (${fechasExistentesEnRango.join(', ')})`}
+                        . Al guardar te pediremos confirmación antes de sobrescribir.
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -519,6 +580,23 @@ function ExcepcionEditorPanel({
         cancelLabel="Cancelar"
         onConfirm={handleConfirmDelete}
         onCancel={() => setConfirmDeleteOpen(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(overwritePrompt)}
+        title="Sobrescribir excepción existente"
+        message={
+          overwritePrompt
+            ? overwritePrompt.fechasExistentes.length === 1
+              ? `Ya existe una excepción configurada para el ${overwritePrompt.fechasExistentes[0]}. ¿Confirmás que deseás sobrescribirla con la nueva configuración?`
+              : `Ya existen ${overwritePrompt.fechasExistentes.length} excepciones configuradas en el rango seleccionado (${overwritePrompt.fechasExistentes.join(', ')}). ¿Confirmás que deseás sobrescribirlas?`
+            : ''
+        }
+        confirmLabel="Sí, sobrescribir"
+        cancelLabel="Cancelar"
+        variant="primary"
+        onConfirm={handleConfirmOverwrite}
+        onCancel={() => setOverwritePrompt(null)}
       />
     </div>
   );
@@ -826,6 +904,7 @@ export function CalendarioExcepciones({ disponibilidadSemanal = [] }) {
           selectedExc={selectedExc}
           esFechaPasada={esFechaPasada}
           reglaSemanalDia={reglaSemanalDia}
+          excepcionesPorFecha={excepcionesPorFecha}
           onSaved={async (impacto) => {
             if (impacto.turnosAfectados.length > 0 || impacto.excedentesPorHora.length > 0) {
               setImpactoGuardado(impacto);

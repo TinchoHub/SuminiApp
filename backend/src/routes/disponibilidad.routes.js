@@ -37,7 +37,7 @@ function expandDateRangeISO(desdeISO, hastaISO) {
   return dates;
 }
 
-function mapExcepcionRpcError(rpcError) {
+function mapExcepcionRpcError(rpcError, { fecha } = {}) {
   const msg = rpcError?.message || 'Error al guardar la excepción de disponibilidad.';
   const code = rpcError?.code;
 
@@ -50,7 +50,15 @@ function mapExcepcionRpcError(rpcError) {
   if (code === 'P0002') {
     return new AppError(msg, 404);
   }
-  if (code === 'P0001' || code === '23505') {
+  if (code === '23505') {
+    return new AppError(
+      fecha
+        ? `Ya existe una excepción configurada para el ${fecha}.`
+        : 'Ya existe una excepción configurada para esa fecha.',
+      409
+    );
+  }
+  if (code === 'P0001') {
     return new AppError(msg, 409);
   }
   if (code === '22023' || code === '22P02' || code === '22007' || code === '23514') {
@@ -161,6 +169,36 @@ export function createDisponibilidadRouter({ supabase, autenticarUsuario, verifi
         );
       }
 
+      if (!parsed.sobrescribir) {
+        const fechaMin = fechasObjetivo[0];
+        const fechaMax = fechasObjetivo[fechasObjetivo.length - 1];
+        const { data: existentes, error: errExistentes } = await supabase
+          .from('configuracion_excepciones')
+          .select('id, fecha, tipo, hora_inicio, hora_fin, cupos_por_hora, motivo')
+          .gte('fecha', fechaMin)
+          .lte('fecha', fechaMax)
+          .order('fecha', { ascending: true });
+
+        if (errExistentes) {
+          throw new AppError(errExistentes.message, 500);
+        }
+
+        if (Array.isArray(existentes) && existentes.length > 0) {
+          const fechasExistentes = existentes.map((e) => e.fecha);
+          return res.status(409).json({
+            ok: false,
+            code: 'EXCEPCION_EXISTENTE',
+            requiere_confirmacion: true,
+            error:
+              fechasExistentes.length === 1
+                ? `Ya existe una excepción configurada para el ${fechasExistentes[0]}. Confirmá si deseás sobrescribirla.`
+                : `Ya existen ${fechasExistentes.length} excepciones configuradas en el rango seleccionado (${fechasExistentes.join(', ')}). Confirmá si deseás sobrescribirlas.`,
+            fechas_existentes: fechasExistentes,
+            excepciones_existentes: existentes
+          });
+        }
+      }
+
       const horaInicioNorm =
         parsed.tipo === 'HORARIO_ESPECIAL' ? normalizeHourHHMM(parsed.hora_inicio) : null;
       const horaFinNorm =
@@ -195,7 +233,7 @@ export function createDisponibilidadRouter({ supabase, autenticarUsuario, verifi
         );
 
         if (rpcError) {
-          throw mapExcepcionRpcError(rpcError);
+          throw mapExcepcionRpcError(rpcError, { fecha: fechaItem });
         }
 
         if (rpcData?.excepcion) excepcionesGuardadas.push(rpcData.excepcion);
@@ -270,7 +308,7 @@ export function createDisponibilidadRouter({ supabase, autenticarUsuario, verifi
       );
 
       if (rpcError) {
-        throw mapExcepcionRpcError(rpcError);
+        throw mapExcepcionRpcError(rpcError, { fecha: parsed.fecha });
       }
 
       return res.json({
