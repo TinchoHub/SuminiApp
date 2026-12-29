@@ -163,7 +163,7 @@ const brandPanelStyle = {
   flexDirection: 'column',
   justifyContent: 'space-between',
   padding: '48px 44px',
-  backgroundColor: 'var(--calypso-d)',
+  backgroundColor: 'rgba(5, 101, 114, 0.9)',
   color: '#FFFFFF'
 };
 
@@ -224,7 +224,7 @@ const formPanelStyle = {
   alignItems: 'center',
   justifyContent: 'center',
   padding: '32px 20px',
-  backgroundColor: 'var(--calypso-t2)'
+  backgroundColor: 'transparent'
 };
 
 const cardStyle = {

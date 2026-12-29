@@ -541,7 +541,7 @@ function ResumenItem({ icon, label, value }) {
 const styles = {
   page: {
     minHeight: '100vh',
-    background: 'var(--calypso-t2)',
+    background: 'transparent',
     display: 'flex',
     justifyContent: 'center',
     alignItems: 'flex-start',

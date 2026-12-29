@@ -36,7 +36,7 @@
 }
 
 html {
-  background: var(--bg);
+  background-color: var(--bg);
   scrollbar-gutter: stable;
 }
 
@@ -50,7 +50,13 @@ body {
   margin: 0;
   font-family: var(--font);
   color: var(--ink);
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: url('/ocasa-landing-bg.svg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -78,7 +84,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--calypso-t2);
+  background: transparent;
 }
 
 .dep-topbar {
@@ -1048,8 +1054,8 @@ table.dep-table {
   justify-content: center;
   gap: 16px;
   min-height: 100vh;
-  background: #FFFFFF;
-  color: var(--soft);
+  background: transparent;
+  color: var(--ink);
 }
 
 .dep-spinner {
@@ -1071,7 +1077,7 @@ table.dep-table {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  background-color: var(--calypso-t2);
+  background-color: transparent;
 }
 
 @media (min-width: 860px) {
@@ -1313,6 +1319,9 @@ dialog::backdrop {
    RESPONSIVE SHELL & LAYOUTS
    ========================================================================== */
 @media (max-width: 720px) {
+  body {
+    background-attachment: scroll;
+  }
   .dep-table-wrap {
     min-height: 300px;
   }
