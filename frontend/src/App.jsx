@@ -18,6 +18,8 @@ import {
 } from './utils/ordenesFilter';
 import { Login } from './components/Login';
 import { EstadoBadge } from './components/EstadoBadge';
+import { OcasaLogo } from './components/OcasaLogo';
+import { ThemeToggle } from './components/ThemeToggle';
 import { ModalNuevaOC } from './components/ModalNuevaOC';
 import { ModalRecepcion } from './components/ModalRecepcion';
 import { ModalEditarOC } from './components/ModalEditarOC';
@@ -483,15 +485,13 @@ export default function App() {
         <div
           style={{
             display: 'inline-flex',
-            backgroundColor: '#FFFFFF',
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--line)',
+            borderRadius: '9px',
             padding: '32px'
           }}
         >
-          <img
-            src="/ocasa-logo.svg"
-            alt="OCASA"
-            style={{ height: '32px', width: 'auto', objectFit: 'contain', display: 'block' }}
-          />
+          <OcasaLogo height={32} />
         </div>
         <div className="dep-spinner" role="status" aria-label="Cargando" />
         <p style={{ margin: 0, fontSize: 13.5 }}>Cargando SuminiApp...</p>
@@ -520,12 +520,12 @@ export default function App() {
 
   return (
     <div className="dep-shell">
-      {/* Cabecera superior blanca OCASA */}
+      {/* Cabecera superior OCASA */}
       <header className="dep-topbar">
         <div className="dep-topbar-inner">
           <div className="dep-brand-group">
             <div className="dep-brand-logo-wrap">
-              <img src="/ocasa-logo.svg" alt="OCASA" className="dep-brand-logo" />
+              <OcasaLogo height={28} className="dep-brand-logo" />
             </div>
             <div className="dep-brand-divider" aria-hidden="true" />
             <div className="dep-brand-titles">
@@ -553,6 +553,8 @@ export default function App() {
                 <IconRefresh size={15} /> Actualizar
               </button>
             )}
+
+            <ThemeToggle />
 
             <button type="button" className="dep-btn dep-btn-logout" onClick={handleLogout}>
               <IconLogout size={15} /> Salir
@@ -1182,7 +1184,7 @@ export default function App() {
         <div className="dep-footer-inner">
           <div className="dep-footer-brand">
             <div className="dep-footer-logo-wrap">
-              <img src="/ocasa-logo.svg" alt="OCASA" className="dep-footer-logo" />
+              <OcasaLogo height={28} className="dep-footer-logo" />
             </div>
             <span>SuminiApp · Control de Depósito y Compras</span>
           </div>

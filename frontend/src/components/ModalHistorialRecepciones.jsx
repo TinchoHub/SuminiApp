@@ -57,8 +57,8 @@ export function ModalHistorialRecepciones({ isOpen, onClose, oc }) {
                 <h1 id={titleId} className="dep-dialog-title">
                   Historial de Recepciones
                 </h1>
-                <p style={{ margin: '3px 0 0', fontSize: '13px', color: '#5A6E73' }}>
-                  OC <strong style={{ color: '#15272B' }}>{oc.numero_oc}</strong> ·{' '}
+                <p style={{ margin: '3px 0 0', fontSize: '13px', color: 'var(--soft)' }}>
+                  OC <strong style={{ color: 'var(--ink)' }}>{oc.numero_oc}</strong> ·{' '}
                   {oc.proveedores?.nombre}
                 </p>
               </div>
@@ -69,7 +69,7 @@ export function ModalHistorialRecepciones({ isOpen, onClose, oc }) {
           </div>
 
           {loading ? (
-            <p style={{ color: '#5A6E73', fontSize: '14px' }}>Cargando historial de remitos...</p>
+            <p style={{ color: 'var(--soft)', fontSize: '14px' }}>Cargando historial de remitos...</p>
           ) : tablaPendiente ? (
             <div style={infoBoxStyle}>
               <IconInfo size={16} />
@@ -79,7 +79,7 @@ export function ModalHistorialRecepciones({ isOpen, onClose, oc }) {
               </span>
             </div>
           ) : recepciones.length === 0 ? (
-            <p style={{ color: '#5A6E73', fontSize: '14px', textAlign: 'center', padding: '16px 0' }}>
+            <p style={{ color: 'var(--soft)', fontSize: '14px', textAlign: 'center', padding: '16px 0' }}>
               Aún no hay remitos registrados para esta Orden de Compra.
             </p>
           ) : (
@@ -95,19 +95,19 @@ export function ModalHistorialRecepciones({ isOpen, onClose, oc }) {
                       marginBottom: '6px'
                     }}
                   >
-                    <strong style={{ fontSize: '13.5px', color: '#056572' }}>
+                    <strong style={{ fontSize: '13.5px', color: 'var(--calypso-d)' }}>
                       {rec.numero_remito ? `Remito ${rec.numero_remito}` : 'Recepción sin N° de remito'}
                     </strong>
-                    <span style={{ fontSize: '12px', color: '#5A6E73' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--soft)' }}>
                       {new Date(rec.created_at).toLocaleString('es-AR')}
                     </span>
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#15272B', marginBottom: '6px' }}>
+                  <div style={{ fontSize: '12.5px', color: 'var(--ink)', marginBottom: '6px' }}>
                     Recibido por: <strong>{rec.recibido_por}</strong>
                     {rec.observaciones ? ` · ${rec.observaciones}` : ''}
                   </div>
                   {Array.isArray(rec.detalle) && rec.detalle.length > 0 && (
-                    <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: '#15272B' }}>
+                    <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: 'var(--ink)' }}>
                       {rec.detalle.map((d, idx) => (
                         <li key={idx}>
                           {mapItemLabel(d.item_id, d.producto_id)}:{' '}
@@ -137,17 +137,17 @@ const infoBoxStyle = {
   alignItems: 'flex-start',
   gap: '10px',
   padding: '12px 14px',
-  backgroundColor: '#E8F5F6',
-  color: '#056572',
-  border: '1px solid #C9E7EA',
+  backgroundColor: 'var(--calypso-t)',
+  color: 'var(--calypso-d)',
+  border: '1px solid var(--accent-border)',
   borderRadius: '9px',
   fontSize: '13px',
   marginBottom: '16px'
 };
 
 const entryCardStyle = {
-  backgroundColor: '#F4FAFB',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface-alt)',
+  border: '1px solid var(--line)',
   borderRadius: '9px',
   padding: '12px 14px'
 };

@@ -84,8 +84,8 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
               Recepción de Mercadería
             </h1>
             <p style={subtitleStyle}>
-              OC <strong style={{ color: '#15272B' }}>{oc.numero_oc}</strong>
-              <span style={{ margin: '0 6px', color: '#E2E9EA' }}>·</span>
+              OC <strong style={{ color: 'var(--ink)' }}>{oc.numero_oc}</strong>
+              <span style={{ margin: '0 6px', color: 'var(--line)' }}>·</span>
               {oc.proveedores?.nombre}
             </p>
           </div>
@@ -141,7 +141,7 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan="4" style={{ padding: '18px', textAlign: 'center', color: '#5A6E73' }}>
+                  <td colSpan="4" style={{ padding: '18px', textAlign: 'center', color: 'var(--soft)' }}>
                     Esta Orden de Compra no posee ítems detallados.
                   </td>
                 </tr>
@@ -157,29 +157,29 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
                     <tr
                       key={item.id}
                       style={{
-                        borderBottom: '1px solid #E2E9EA',
-                        backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                        borderBottom: '1px solid var(--line)',
+                        backgroundColor: idx % 2 === 1 ? 'var(--bg-surface-alt)' : 'var(--bg-surface)'
                       }}
                     >
                       <td style={tdStyle}>
                         <span
                           style={{
                             fontWeight: 700,
-                            color: '#056572',
+                            color: 'var(--calypso-d)',
                             fontVariantNumeric: 'tabular-nums'
                           }}
                         >
                           {sku}
                         </span>
                         <br />
-                        <small style={{ color: '#5A6E73' }}>{descripcion}</small>
+                        <small style={{ color: 'var(--soft)' }}>{descripcion}</small>
                       </td>
                       <td
                         style={{
                           ...tdStyle,
                           textAlign: 'center',
                           fontWeight: 700,
-                          color: '#15272B',
+                          color: 'var(--ink)',
                           fontVariantNumeric: 'tabular-nums'
                         }}
                       >
@@ -189,13 +189,13 @@ function ModalRecepcionForm({ oc, titleId, onClose, onRecepcionSuccess }) {
                         style={{
                           ...tdStyle,
                           textAlign: 'center',
-                          color: recibida > 0 ? '#3F6212' : '#5A6E73',
+                          color: recibida > 0 ? 'var(--success)' : 'var(--soft)',
                           fontVariantNumeric: 'tabular-nums'
                         }}
                       >
                         {formatNumberAR(recibida)}{' '}
                         {pendiente > 0 && (
-                          <small style={{ color: '#056572' }}>
+                          <small style={{ color: 'var(--calypso-d)' }}>
                             (Falta {formatNumberAR(pendiente)})
                           </small>
                         )}
@@ -256,7 +256,7 @@ export function ModalRecepcion({ isOpen, onClose, oc, onRecepcionSuccess }) {
 }
 
 const FONT = 'var(--font)';
-const subtitleStyle = { margin: '3px 0 0', color: '#5A6E73', fontSize: '13px' };
+const subtitleStyle = { margin: '3px 0 0', color: 'var(--soft)', fontSize: '13px' };
 const errorStyle = {
   display: 'flex',
   alignItems: 'center',
@@ -271,46 +271,46 @@ const errorStyle = {
   fontWeight: 500
 };
 const metaRowStyle = { display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '16px' };
-const labelStyle = { display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#15272B', marginBottom: '5px' };
+const labelStyle = { display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--ink)', marginBottom: '5px' };
 const textInputStyle = {
   width: '100%',
   padding: '9px 11px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   fontSize: '13.5px',
   fontFamily: FONT,
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };
 const tableWrapStyle = {
   marginBottom: '20px',
   maxHeight: '360px',
   overflowY: 'auto',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   borderRadius: '9px'
 };
 const thStyle = {
   padding: '11px 14px',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--thead-bg)',
+  color: 'var(--thead-ink)',
   fontSize: '14px',
   fontWeight: 700,
-  borderBottom: '1px solid #056572',
+  borderBottom: '1px solid var(--thead-border)',
   position: 'sticky',
   top: 0
 };
-const tdStyle = { padding: '12px 14px', color: '#15272B' };
+const tdStyle = { padding: '12px 14px', color: 'var(--ink)' };
 const inputNumberStyle = {
   width: '86px',
   padding: '8px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   textAlign: 'center',
   fontSize: '14px',
   fontWeight: 700,
   fontFamily: FONT,
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };

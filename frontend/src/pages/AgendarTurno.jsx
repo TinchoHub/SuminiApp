@@ -14,6 +14,8 @@ import {
   generateHourlySlots
 } from '../utils/dates';
 import { formatNumberAR } from '../utils/format';
+import { OcasaLogo } from '../components/OcasaLogo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import {
   IconTruck,
   IconPackage,
@@ -264,13 +266,12 @@ export default function AgendarTurno() {
         {/* Cabecera corporativa OCASA en la tarjeta central */}
         <div style={styles.brandHeader}>
           <div style={styles.logoWrap}>
-            <img
-              src="/ocasa-logo.svg"
-              alt="OCASA"
-              style={{ height: '28px', width: 'auto', objectFit: 'contain', display: 'block' }}
-            />
+            <OcasaLogo height={28} />
           </div>
-          <span style={styles.kicker}>Portal del Proveedor</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={styles.kicker}>Portal del Proveedor</span>
+            <ThemeToggle />
+          </div>
         </div>
 
         {loading && (
@@ -454,10 +455,8 @@ export default function AgendarTurno() {
                               fontSize: isSelected ? 14 : 11.5,
                               fontWeight: isSelected ? 700 : 500,
                               color: isSelected
-                                ? '#FFFFFF'
-                                : slot.habilitado
-                                  ? 'var(--soft)'
-                                  : '#5A6E73'
+                                ? 'var(--btn-primary-ink)'
+                                : 'var(--soft)'
                             }}
                           >
                             {slot.habilitado
@@ -515,11 +514,7 @@ export default function AgendarTurno() {
 
         <div style={styles.cardFooter}>
           <div style={styles.logoWrap}>
-            <img
-              src="/ocasa-logo.svg"
-              alt="OCASA"
-              style={{ height: '28px', width: 'auto', objectFit: 'contain', display: 'block' }}
-            />
+            <OcasaLogo height={28} />
           </div>
           <span>SuminiApp · Control de Depósito</span>
         </div>
@@ -550,7 +545,7 @@ const styles = {
     color: 'var(--ink)'
   },
   card: {
-    background: '#FFFFFF',
+    background: 'var(--bg-surface)',
     borderRadius: 9,
     maxWidth: 600,
     width: '100%',
@@ -571,7 +566,7 @@ const styles = {
   logoWrap: {
     display: 'inline-flex',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'var(--bg-surface)',
     padding: 28,
     flexShrink: 0
   },
@@ -663,9 +658,9 @@ const styles = {
     gap: 8,
     alignItems: 'flex-start',
     padding: '12px 14px',
-    background: '#FFF5E6',
-    color: '#8A5200',
-    border: '1px solid #FFE0B2',
+    background: 'var(--badge-pend-bg)',
+    color: 'var(--badge-pend-ink)',
+    border: '1px solid var(--badge-pend-border)',
     borderRadius: 8,
     marginBottom: 16,
     fontSize: 13,
@@ -702,14 +697,14 @@ const styles = {
     boxSizing: 'border-box',
     fontFamily: 'var(--font)',
     color: 'var(--ink)',
-    background: '#FFFFFF',
+    background: 'var(--bg-surface)',
     outline: 'none'
   },
   slotPlaceholder: {
     padding: '12px 14px',
     borderRadius: 8,
     border: '1px dashed var(--line)',
-    background: 'var(--calypso-t2)',
+    background: 'var(--bg-surface-alt)',
     color: 'var(--soft)',
     fontSize: 13
   },
@@ -727,23 +722,22 @@ const styles = {
     padding: '9px 8px',
     borderRadius: 8,
     border: '1px solid var(--line)',
-    background: '#FFFFFF',
+    background: 'var(--bg-surface)',
     color: 'var(--ink)',
     cursor: 'pointer',
     fontFamily: 'var(--font)',
     transition: 'background 0.15s, border-color 0.15s, color 0.15s'
   },
   slotBtnSelected: {
-    background: '#0099A8',
-    borderColor: '#0099A8',
-    color: '#FFFFFF'
+    background: 'var(--btn-primary-bg)',
+    borderColor: 'var(--btn-primary-bg)',
+    color: 'var(--btn-primary-ink)'
   },
   slotBtnDisabled: {
     background: 'var(--gray)',
     borderColor: 'var(--line)',
     color: 'var(--soft)',
-    cursor: 'not-allowed',
-    opacity: 0.7
+    cursor: 'not-allowed'
   },
   centerState: {
     display: 'flex',

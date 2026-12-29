@@ -1,14 +1,1 @@
-/* Sistema de Diseño Corporativo OCASA — Tokens globales */
-:root {
-  --calypso: #0099A8;      /* Color central: botones primarios, thead de tablas, tab activo, bordes de foco */
-  --calypso-d: #056572;    /* Cifras de KPIs, títulos de bloque, hover de botones primarios */
-  --calypso-t: #E8F5F6;    /* Fondo de badges, tags, filas de totales y chips destacados */
-  --calypso-t2: #F4FAFB;   /* Filas alternas (zebra) de tablas, fondos suaves y hover de filas */
-  --green: #8FBF4C;        /* SOLO en gráficos o indicadores de cumplimiento/recepción puntual */
-  --orange: #FFAB40;       /* SOLO un elemento titular/alerta crítica (KPI Pendientes de Agendar) */
-  --gray: #EFEFEF;         /* Fondos neutros deshabilitados o muy puntuales */
-  --ink: #15272B;          /* Texto principal */
-  --soft: #5A6E73;         /* Texto secundario, labels, subtítulos */
-  --line: #E2E9EA;         /* Bordes de cards, divisores y grillas */
-  --font: 'Segoe UI', 'Montserrat', system-ui, -apple-system, Arial, sans-serif;
-}
+/* Los tokens de color (claro y .dark) viven en src/styles/theme.css */

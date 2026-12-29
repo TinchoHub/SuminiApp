@@ -192,7 +192,7 @@ export function UsuariosABM({ currentUserId }) {
   };
 
   if (loading) {
-    return <p style={{ color: '#5A6E73', fontFamily: FONT }}>Cargando administración de acceso...</p>;
+    return <p style={{ color: 'var(--soft)', fontFamily: FONT }}>Cargando administración de acceso...</p>;
   }
 
   return (
@@ -318,13 +318,13 @@ export function UsuariosABM({ currentUserId }) {
                       key={u.id}
                       style={{
                         ...trStyle,
-                        backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                        backgroundColor: idx % 2 === 1 ? 'var(--bg-surface-alt)' : 'var(--bg-surface)'
                       }}
                     >
-                      <td style={{ ...tdStyle, fontWeight: 600, color: '#15272B' }}>
+                      <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--ink)' }}>
                         {u.nombre}{' '}
                         {esUsuarioActual && (
-                          <small style={{ color: '#5A6E73', fontWeight: 500 }}>(vos)</small>
+                          <small style={{ color: 'var(--soft)', fontWeight: 500 }}>(vos)</small>
                         )}
                       </td>
                       <td style={tdStyle}>
@@ -417,11 +417,11 @@ export function UsuariosABM({ currentUserId }) {
                       type="checkbox"
                       checked={rModulosSeleccionados.includes(m.id)}
                       onChange={() => handleToggleModuloNuevoRol(m.id)}
-                      style={{ accentColor: '#0099A8' }}
+                      style={{ accentColor: 'var(--calypso)' }}
                     />
                     <span>
-                      <strong style={{ color: '#15272B' }}>{m.nombre}</strong>{' '}
-                      <span style={{ color: '#5A6E73' }}>({m.categoria})</span>
+                      <strong style={{ color: 'var(--ink)' }}>{m.nombre}</strong>{' '}
+                      <span style={{ color: 'var(--soft)' }}>({m.categoria})</span>
                     </span>
                   </label>
                 ))}
@@ -440,7 +440,7 @@ export function UsuariosABM({ currentUserId }) {
             <h3 style={formTitleStyle}>
               <IconShield size={16} /> Editar Permisos de Rol
             </h3>
-            <p style={{ fontSize: '13px', color: '#5A6E73', marginTop: 0 }}>
+            <p style={{ fontSize: '13px', color: 'var(--soft)', marginTop: 0 }}>
               Seleccioná un rol para modificar sus accesos:
             </p>
 
@@ -459,9 +459,9 @@ export function UsuariosABM({ currentUserId }) {
 
             {rolEdicion ? (
               <div>
-                <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#15272B' }}>
+                <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', color: 'var(--ink)' }}>
                   Permisos para:{' '}
-                  <span style={{ color: '#056572', fontWeight: 700 }}>{rolEdicion.nombre}</span>
+                  <span style={{ color: 'var(--calypso-d)', fontWeight: 700 }}>{rolEdicion.nombre}</span>
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '9px', marginBottom: '16px' }}>
                   {modulos.map((m) => (
@@ -473,18 +473,18 @@ export function UsuariosABM({ currentUserId }) {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        color: '#15272B'
+                        color: 'var(--ink)'
                       }}
                     >
                       <input
                         type="checkbox"
                         checked={permisosEditando.includes(m.id)}
                         onChange={() => handleTogglePermisoEditando(m.id)}
-                        style={{ accentColor: '#0099A8' }}
+                        style={{ accentColor: 'var(--calypso)' }}
                       />
                       <span>
-                        <strong style={{ color: '#15272B' }}>{m.nombre}</strong>{' '}
-                        <small style={{ color: '#5A6E73' }}>[{m.categoria}]</small>
+                        <strong style={{ color: 'var(--ink)' }}>{m.nombre}</strong>{' '}
+                        <small style={{ color: 'var(--soft)' }}>[{m.categoria}]</small>
                       </span>
                     </label>
                   ))}
@@ -494,7 +494,7 @@ export function UsuariosABM({ currentUserId }) {
                 </button>
               </div>
             ) : (
-              <p style={{ color: '#5A6E73', fontStyle: 'italic', fontSize: '13px' }}>
+              <p style={{ color: 'var(--soft)', fontStyle: 'italic', fontSize: '13px' }}>
                 Hacé clic en uno de los roles superiores para editar sus permisos.
               </p>
             )}
@@ -520,8 +520,8 @@ const subTabsStyle = {
   display: 'flex',
   gap: '6px',
   marginBottom: '20px',
-  background: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  background: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '9px',
   padding: '5px',
   width: 'fit-content',
@@ -535,7 +535,7 @@ const subTabStyle = {
   borderRadius: '7px',
   border: 'none',
   backgroundColor: 'transparent',
-  color: '#5A6E73',
+  color: 'var(--soft)',
   fontWeight: 600,
   fontSize: '13.5px',
   cursor: 'pointer',
@@ -543,16 +543,16 @@ const subTabStyle = {
 };
 const subTabActiveStyle = {
   ...subTabStyle,
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--btn-primary-bg)',
+  color: 'var(--btn-primary-ink)',
   fontSize: '14px',
   fontWeight: 700
 };
 const cardStyle = {
-  background: '#FFFFFF',
+  background: 'var(--bg-surface)',
   padding: '20px',
   borderRadius: '9px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   marginBottom: '20px',
   boxShadow: 'var(--shadow-sm)'
 };
@@ -562,27 +562,27 @@ const formTitleStyle = {
   gap: '8px',
   marginTop: 0,
   marginBottom: '16px',
-  color: '#056572',
+  color: 'var(--calypso-d)',
   fontSize: '15px',
   fontWeight: 700
 };
-const sectionHeadingStyle = { fontSize: '15px', fontWeight: 700, color: '#056572', margin: '0 0 12px' };
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '5px', color: '#15272B' };
+const sectionHeadingStyle = { fontSize: '15px', fontWeight: 700, color: 'var(--calypso-d)', margin: '0 0 12px' };
+const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '5px', color: 'var(--ink)' };
 const inputStyle = {
   width: '100%',
   padding: '9px 11px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   boxSizing: 'border-box',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };
 const tableContainerStyle = {
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '9px',
   overflowX: 'auto',
   boxShadow: 'var(--shadow-sm)'
@@ -590,31 +590,31 @@ const tableContainerStyle = {
 const tableStyle = { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' };
 const thStyle = {
   padding: '11px 16px',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--thead-bg)',
+  color: 'var(--thead-ink)',
   fontSize: '14px',
   fontWeight: 700,
-  borderBottom: '1px solid #056572'
+  borderBottom: '1px solid var(--thead-border)'
 };
-const trStyle = { borderBottom: '1px solid #E2E9EA' };
-const tdStyle = { padding: '12px 16px', color: '#15272B' };
+const trStyle = { borderBottom: '1px solid var(--line)' };
+const tdStyle = { padding: '12px 16px', color: 'var(--ink)' };
 const rolChipStyle = {
   display: 'inline-block',
   padding: '3px 10px',
   borderRadius: '12px',
-  backgroundColor: '#E8F5F6',
-  color: '#056572',
-  border: '1px solid #C9E7EA',
+  backgroundColor: 'var(--badge-ok-bg)',
+  color: 'var(--badge-ok-ink)',
+  border: '1px solid var(--badge-ok-border)',
   fontSize: '11.5px',
   fontWeight: 700
 };
 const checkListStyle = {
   maxHeight: '210px',
   overflowY: 'auto',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   padding: '10px',
   borderRadius: '8px',
-  background: '#F4FAFB'
+  background: 'var(--bg-surface-alt)'
 };
 const checkItemStyle = {
   display: 'flex',
@@ -623,15 +623,15 @@ const checkItemStyle = {
   fontSize: '13px',
   marginBottom: '8px',
   cursor: 'pointer',
-  color: '#15272B'
+  color: 'var(--ink)'
 };
 const btnPrimary = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '6px',
   padding: '10px 16px',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--btn-primary-bg)',
+  color: 'var(--btn-primary-ink)',
   border: 'none',
   borderRadius: '8px',
   cursor: 'pointer',
@@ -641,9 +641,9 @@ const btnPrimary = {
 };
 const btnSecondary = {
   padding: '10px 16px',
-  backgroundColor: '#FFFFFF',
-  color: '#5A6E73',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  color: 'var(--soft)',
+  border: '1px solid var(--line)',
   borderRadius: '8px',
   cursor: 'pointer',
   fontWeight: 600,
@@ -655,11 +655,11 @@ const btnAction = {
   placeItems: 'center',
   width: '32px',
   height: '32px',
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '7px',
   cursor: 'pointer',
-  color: '#056572'
+  color: 'var(--calypso-d)'
 };
 const btnActionDanger = {
   display: 'inline-grid',
@@ -675,19 +675,19 @@ const btnActionDanger = {
 const rolPill = {
   padding: '6px 13px',
   borderRadius: '999px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   cursor: 'pointer',
-  background: '#FFFFFF',
-  color: '#5A6E73',
+  background: 'var(--bg-surface)',
+  color: 'var(--soft)',
   fontWeight: 600,
   fontSize: '13px',
   fontFamily: FONT
 };
 const rolPillActive = {
   ...rolPill,
-  background: '#E8F5F6',
-  color: '#056572',
-  borderColor: '#0099A8',
+  background: 'var(--calypso-t)',
+  color: 'var(--calypso-d)',
+  borderColor: 'var(--calypso)',
   fontWeight: 700
 };
 const alertErrorStyle = {

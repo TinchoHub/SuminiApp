@@ -137,8 +137,8 @@ export function ConfigDisponibilidad() {
                   <tr
                     key={row.dia_semana}
                     style={{
-                      borderBottom: '1px solid #E2E9EA',
-                      backgroundColor: row.activo ? '#FFFFFF' : '#EFEFEF'
+                      borderBottom: '1px solid var(--line)',
+                      backgroundColor: row.activo ? 'var(--bg-surface)' : 'var(--gray)'
                     }}
                   >
                     <td style={tdStyle}>
@@ -146,10 +146,10 @@ export function ConfigDisponibilidad() {
                         type="checkbox"
                         checked={row.activo}
                         onChange={(e) => handleChange(row.dia_semana, 'activo', e.target.checked)}
-                        style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: '#0099A8' }}
+                        style={{ width: '18px', height: '18px', cursor: 'pointer', accentColor: 'var(--calypso)' }}
                       />
                     </td>
-                    <td style={{ ...tdStyle, fontWeight: 700, color: row.activo ? '#15272B' : '#5A6E73' }}>
+                    <td style={{ ...tdStyle, fontWeight: 700, color: row.activo ? 'var(--ink)' : 'var(--soft)' }}>
                       {row.nombre_dia}
                     </td>
                     <td style={tdStyle}>
@@ -158,7 +158,7 @@ export function ConfigDisponibilidad() {
                         value={row.hora_inicio}
                         disabled={!row.activo}
                         onChange={(e) => handleChange(row.dia_semana, 'hora_inicio', e.target.value)}
-                        style={{ ...inputStyle, opacity: row.activo ? 1 : 0.5 }}
+                        style={inputStyle}
                         required={row.activo}
                       />
                     </td>
@@ -168,7 +168,7 @@ export function ConfigDisponibilidad() {
                         value={row.hora_fin}
                         disabled={!row.activo}
                         onChange={(e) => handleChange(row.dia_semana, 'hora_fin', e.target.value)}
-                        style={{ ...inputStyle, opacity: row.activo ? 1 : 0.5 }}
+                        style={inputStyle}
                         required={row.activo}
                       />
                     </td>
@@ -182,7 +182,7 @@ export function ConfigDisponibilidad() {
                         onChange={(e) =>
                           handleChange(row.dia_semana, 'cupos_por_hora', Number(e.target.value))
                         }
-                        style={{ ...inputStyle, width: '72px', textAlign: 'center', opacity: row.activo ? 1 : 0.5 }}
+                        style={{ ...inputStyle, width: '72px', textAlign: 'center' }}
                         required={row.activo}
                       />
                     </td>
@@ -216,13 +216,13 @@ const headingStyle = {
   alignItems: 'center',
   gap: '9px',
   margin: 0,
-  color: '#056572',
+  color: 'var(--calypso-d)',
   fontSize: '18px',
   fontWeight: 700,
   letterSpacing: '-0.01em'
 };
-const subheadingStyle = { margin: '6px 0 0', color: '#5A6E73', fontSize: '13.5px' };
-const loadingStyle = { color: '#5A6E73', fontSize: '14px' };
+const subheadingStyle = { margin: '6px 0 0', color: 'var(--soft)', fontSize: '13.5px' };
+const loadingStyle = { color: 'var(--soft)', fontSize: '14px' };
 const alertErrorStyle = {
   display: 'flex',
   alignItems: 'center',
@@ -237,37 +237,37 @@ const alertErrorStyle = {
   fontWeight: 500
 };
 const cardStyle = {
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '9px',
   overflowX: 'auto',
   boxShadow: 'var(--shadow-sm)'
 };
 const thStyle = {
   padding: '12px 16px',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--thead-bg)',
+  color: 'var(--thead-ink)',
   fontSize: '14px',
   fontWeight: 700,
-  borderBottom: '1px solid #056572'
+  borderBottom: '1px solid var(--thead-border)'
 };
-const tdStyle = { padding: '13px 16px', fontSize: '14px', color: '#15272B' };
+const tdStyle = { padding: '13px 16px', fontSize: '14px', color: 'var(--ink)' };
 const inputStyle = {
   padding: '8px 10px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };
 const submitBtnStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '7px',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--btn-primary-bg)',
+  color: 'var(--btn-primary-ink)',
   border: 'none',
   padding: '10px 18px',
   borderRadius: '8px',

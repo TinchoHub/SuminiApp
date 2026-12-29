@@ -3,58 +3,58 @@ import { getEstadoLabel } from '../utils/ordenesFilter';
 
 export function EstadoBadge({ estado }) {
   const label = getEstadoLabel(estado);
-  let bg = '#EFEFEF';
-  let color = '#15272B';
-  let border = '#CBD5D8';
+  let bg = 'var(--badge-neutral-bg)';
+  let color = 'var(--badge-neutral-ink)';
+  let border = 'var(--badge-neutral-border)';
   let borderStyle = 'solid';
   let extraStyle = {};
   let IconComp = null;
 
   switch (estado) {
     case 'PENDIENTE_TURNO':
-      bg = '#FFF5E6';
-      color = '#7A4500';
-      border = '#FFAB40';
+      bg = 'var(--badge-pend-bg)';
+      color = 'var(--badge-pend-ink)';
+      border = 'var(--badge-pend-border)';
       IconComp = IconClock;
       break;
 
     case 'TURNO_SOLICITADO':
-      bg = '#F4FAFB';
-      color = '#056572';
-      border = '#0099A8';
+      bg = 'var(--badge-req-bg)';
+      color = 'var(--badge-req-ink)';
+      border = 'var(--badge-req-border)';
       borderStyle = 'dashed';
       IconComp = IconCalendar;
       break;
 
     case 'TURNO_CONFIRMADO':
-      bg = '#E8F5F6';
-      color = '#056572';
-      border = '#056572';
+      bg = 'var(--badge-ok-bg)';
+      color = 'var(--badge-ok-ink)';
+      border = 'var(--badge-ok-border)';
       IconComp = IconCheck;
       break;
 
     case 'ENTREGADO_PARCIAL':
     case 'RECIBIDA_PARCIAL':
-      bg = '#D5EEF1';
-      color = '#034B54';
-      border = '#0099A8';
-      extraStyle = { borderLeftWidth: '3px', borderLeftColor: '#8FBF4C' };
+      bg = 'var(--badge-partial-bg)';
+      color = 'var(--badge-partial-ink)';
+      border = 'var(--badge-partial-border)';
+      extraStyle = { borderLeftWidth: '3px', borderLeftColor: 'var(--green)' };
       IconComp = IconTruck;
       break;
 
     case 'ENTREGADO_TOTAL':
     case 'ENTREGADO':
     case 'RECIBIDA':
-      bg = '#F1F7E8';
-      color = '#2F4D0D';
-      border = '#8FBF4C';
+      bg = 'var(--badge-done-bg)';
+      color = 'var(--badge-done-ink)';
+      border = 'var(--badge-done-border)';
       IconComp = IconPackage;
       break;
 
     case 'ANULADA':
-      bg = '#FEF2F2';
-      color = '#991B1B';
-      border = '#F87171';
+      bg = 'var(--danger-tint)';
+      color = 'var(--danger)';
+      border = 'var(--danger-accent)';
       IconComp = IconBan;
       break;
 

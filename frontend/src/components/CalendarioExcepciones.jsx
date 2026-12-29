@@ -395,7 +395,7 @@ function ExcepcionEditorPanel({
                       setFechaHasta(selectedISO);
                     }
                   }}
-                  style={{ accentColor: '#0099A8' }}
+                  style={{ accentColor: 'var(--calypso)' }}
                 />
                 Aplicar a un rango de fechas
               </label>
@@ -928,38 +928,38 @@ const sectionTitleStyle = {
   alignItems: 'center',
   gap: '9px',
   margin: 0,
-  color: '#056572',
+  color: 'var(--calypso-d)',
   fontSize: '18px',
   fontWeight: 700,
   letterSpacing: '-0.01em'
 };
-const sectionSubStyle = { margin: '6px 0 0', color: '#5A6E73', fontSize: '13.5px' };
+const sectionSubStyle = { margin: '6px 0 0', color: 'var(--soft)', fontSize: '13.5px' };
 const fieldStyle = { marginBottom: '12px' };
 const labelStyle = {
   display: 'block',
   fontSize: '13px',
   fontWeight: 600,
-  color: '#15272B',
+  color: 'var(--ink)',
   marginBottom: '5px'
 };
 const inputStyle = {
   width: '100%',
   padding: '8px 10px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   fontSize: '14px',
   fontFamily: 'var(--font)',
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };
 const readonlyBoxStyle = {
-  background: '#F4FAFB',
-  border: '1px solid #E2E9EA',
+  background: 'var(--bg-surface-alt)',
+  border: '1px solid var(--line)',
   borderRadius: '8px',
   padding: '12px',
   fontSize: '13px',
-  color: '#15272B',
+  color: 'var(--ink)',
   display: 'grid',
   gap: '6px'
 };

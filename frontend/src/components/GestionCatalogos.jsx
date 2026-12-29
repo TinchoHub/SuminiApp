@@ -237,7 +237,7 @@ export function GestionCatalogos() {
         </div>
       </div>
 
-      {loading && <p style={{ color: '#5A6E73', fontSize: '14px' }}>Cargando catálogo...</p>}
+      {loading && <p style={{ color: 'var(--soft)', fontSize: '14px' }}>Cargando catálogo...</p>}
       {error && <div className="dep-alert">{error}</div>}
 
       {!loading && subTab === 'PROVEEDORES' && (
@@ -305,7 +305,7 @@ export function GestionCatalogos() {
               <label style={labelStyle}>Productos / Insumos que Provee</label>
               <div style={checkListStyle}>
                 {productos.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '12px', color: '#5A6E73' }}>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--soft)' }}>
                     No hay productos cargados en el catálogo.
                   </p>
                 ) : (
@@ -315,10 +315,10 @@ export function GestionCatalogos() {
                         type="checkbox"
                         checked={provProductos.includes(prod.id)}
                         onChange={() => handleToggleProdSelection(prod.id)}
-                        style={{ accentColor: '#0099A8' }}
+                        style={{ accentColor: 'var(--calypso)' }}
                       />
                       <span>
-                        <strong style={{ color: '#056572' }}>{prod.sku}</strong> — {prod.descripcion}
+                        <strong style={{ color: 'var(--calypso-d)' }}>{prod.sku}</strong> — {prod.descripcion}
                       </span>
                     </label>
                   ))
@@ -352,7 +352,7 @@ export function GestionCatalogos() {
               <tbody>
                 {proveedoresFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#5A6E73' }}>
+                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: 'var(--soft)' }}>
                       Sin proveedores coincidentes.
                     </td>
                   </tr>
@@ -362,10 +362,10 @@ export function GestionCatalogos() {
                       key={p.id}
                       style={{
                         ...trStyle,
-                        backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                        backgroundColor: idx % 2 === 1 ? 'var(--bg-surface-alt)' : 'var(--bg-surface)'
                       }}
                     >
-                      <td style={{ ...tdStyle, fontWeight: 600, color: '#15272B' }}>
+                      <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--ink)' }}>
                         {p.nombre || p.razon_social}
                       </td>
                       <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
@@ -468,7 +468,7 @@ export function GestionCatalogos() {
               <tbody>
                 {productosFiltrados.length === 0 ? (
                   <tr>
-                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: '#5A6E73' }}>
+                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: 'var(--soft)' }}>
                       Sin productos coincidentes.
                     </td>
                   </tr>
@@ -480,21 +480,21 @@ export function GestionCatalogos() {
                         key={p.id}
                         style={{
                           ...trStyle,
-                          backgroundColor: idx % 2 === 1 ? '#F4FAFB' : '#FFFFFF'
+                          backgroundColor: idx % 2 === 1 ? 'var(--bg-surface-alt)' : 'var(--bg-surface)'
                         }}
                       >
                         <td
                           style={{
                             ...tdStyle,
                             fontWeight: 700,
-                            color: '#056572',
+                            color: 'var(--calypso-d)',
                             fontVariantNumeric: 'tabular-nums'
                           }}
                         >
                           {p.sku}
                         </td>
-                        <td style={{ ...tdStyle, color: '#15272B' }}>{p.descripcion}</td>
-                        <td style={{ ...tdStyle, color: '#5A6E73' }}>
+                        <td style={{ ...tdStyle, color: 'var(--ink)' }}>{p.descripcion}</td>
+                        <td style={{ ...tdStyle, color: 'var(--soft)' }}>
                           {p.unidad_medida || 'UNIDAD'}
                         </td>
                         <td style={{ ...tdStyle, textAlign: 'right' }}>
@@ -536,8 +536,8 @@ const topBarStyle = {
 const subTabsStyle = {
   display: 'flex',
   gap: '6px',
-  background: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  background: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '9px',
   padding: '5px',
   width: 'fit-content',
@@ -551,7 +551,7 @@ const subTabStyle = {
   borderRadius: '7px',
   border: 'none',
   backgroundColor: 'transparent',
-  color: '#5A6E73',
+  color: 'var(--soft)',
   fontWeight: 600,
   fontSize: '13.5px',
   cursor: 'pointer',
@@ -559,8 +559,8 @@ const subTabStyle = {
 };
 const subTabActiveStyle = {
   ...subTabStyle,
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--btn-primary-bg)',
+  color: 'var(--btn-primary-ink)',
   fontSize: '14px',
   fontWeight: 700
 };
@@ -573,8 +573,8 @@ const countBadge = (active) => ({
   borderRadius: '10px',
   fontSize: '11px',
   fontWeight: 700,
-  backgroundColor: active ? '#056572' : '#E8F5F6',
-  color: active ? '#FFFFFF' : '#056572'
+  backgroundColor: active ? 'rgba(0, 0, 0, 0.2)' : 'var(--calypso-t)',
+  color: active ? 'var(--btn-primary-ink)' : 'var(--calypso-d)'
 });
 const stockBadge = (val) => ({
   display: 'inline-block',
@@ -583,13 +583,13 @@ const stockBadge = (val) => ({
   fontSize: '12px',
   fontWeight: 700,
   fontVariantNumeric: 'tabular-nums',
-  backgroundColor: val > 0 ? '#F1F7E8' : '#EFEFEF',
-  color: val > 0 ? '#3F6212' : '#5A6E73',
-  border: val > 0 ? '1px solid #D9E9C2' : '1px solid #E2E9EA'
+  backgroundColor: val > 0 ? 'var(--badge-done-bg)' : 'var(--badge-neutral-bg)',
+  color: val > 0 ? 'var(--badge-done-ink)' : 'var(--soft)',
+  border: val > 0 ? '1px solid var(--badge-done-border)' : '1px solid var(--line)'
 });
 const cardStyle = {
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '9px',
   padding: '20px',
   boxShadow: 'var(--shadow-sm)'
@@ -600,13 +600,13 @@ const formTitleStyle = {
   gap: '8px',
   marginTop: 0,
   marginBottom: '16px',
-  color: '#056572',
+  color: 'var(--calypso-d)',
   fontSize: '15px',
   fontWeight: 700
 };
 const tableContainerStyle = {
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '9px',
   overflowX: 'auto',
   boxShadow: 'var(--shadow-sm)'
@@ -614,35 +614,35 @@ const tableContainerStyle = {
 const tableStyle = { width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' };
 const thStyle = {
   padding: '11px 14px',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--thead-bg)',
+  color: 'var(--thead-ink)',
   fontSize: '14px',
   fontWeight: 700,
-  borderBottom: '1px solid #056572'
+  borderBottom: '1px solid var(--thead-border)'
 };
-const trStyle = { borderBottom: '1px solid #E2E9EA' };
-const tdStyle = { padding: '11px 14px', color: '#15272B' };
+const trStyle = { borderBottom: '1px solid var(--line)' };
+const tdStyle = { padding: '11px 14px', color: 'var(--ink)' };
 const fieldStyle = { marginBottom: '13px' };
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#15272B', marginBottom: '5px' };
+const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--ink)', marginBottom: '5px' };
 const inputStyle = {
   width: '100%',
   padding: '9px 11px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   boxSizing: 'border-box',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };
 const checkListStyle = {
   maxHeight: '170px',
   overflowY: 'auto',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   borderRadius: '8px',
   padding: '10px',
-  backgroundColor: '#F4FAFB'
+  backgroundColor: 'var(--bg-surface-alt)'
 };
 const checkItemStyle = {
   display: 'flex',
@@ -651,14 +651,14 @@ const checkItemStyle = {
   fontSize: '13px',
   marginBottom: '7px',
   cursor: 'pointer',
-  color: '#15272B'
+  color: 'var(--ink)'
 };
 const btnPrimaryStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '6px',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--btn-primary-bg)',
+  color: 'var(--btn-primary-ink)',
   border: 'none',
   padding: '10px 16px',
   borderRadius: '8px',
@@ -668,9 +668,9 @@ const btnPrimaryStyle = {
   fontSize: '14px'
 };
 const btnSecondaryStyle = {
-  backgroundColor: '#FFFFFF',
-  color: '#5A6E73',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  color: 'var(--soft)',
+  border: '1px solid var(--line)',
   padding: '10px 16px',
   borderRadius: '8px',
   cursor: 'pointer',
@@ -683,9 +683,9 @@ const btnSmallStyle = {
   placeItems: 'center',
   width: '32px',
   height: '32px',
-  backgroundColor: '#FFFFFF',
-  border: '1px solid #E2E9EA',
+  backgroundColor: 'var(--bg-surface)',
+  border: '1px solid var(--line)',
   borderRadius: '7px',
   cursor: 'pointer',
-  color: '#056572'
+  color: 'var(--calypso-d)'
 };

@@ -261,7 +261,7 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
                   </div>
                   <p style={subtitleStyle}>
                     Proveedor:{' '}
-                    <strong style={{ color: '#15272B' }}>
+                    <strong style={{ color: 'var(--ink)' }}>
                       {oc.proveedores?.nombre || oc.proveedores?.razon_social || 'N/A'}
                     </strong>
                   </p>
@@ -385,9 +385,9 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
                                 display: 'inline-block',
                                 padding: '7px 10px',
                                 borderRadius: '8px',
-                                backgroundColor: yaRecibido > 0 ? '#F1F7E8' : '#EFEFEF',
-                                color: yaRecibido > 0 ? '#3F6212' : '#5A6E73',
-                                border: yaRecibido > 0 ? '1px solid #D9E9C2' : '1px solid #E2E9EA',
+                                backgroundColor: yaRecibido > 0 ? 'var(--badge-done-bg)' : 'var(--gray)',
+                                color: yaRecibido > 0 ? 'var(--badge-done-ink)' : 'var(--soft)',
+                                border: yaRecibido > 0 ? '1px solid var(--badge-done-border)' : '1px solid var(--line)',
                                 fontWeight: 700,
                                 fontSize: '13px',
                                 fontVariantNumeric: 'tabular-nums'
@@ -497,21 +497,21 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
 }
 
 const FONT = 'var(--font)';
-const subtitleStyle = { margin: '5px 0 0', color: '#5A6E73', fontSize: '13px' };
-const loadingStyle = { textAlign: 'center', color: '#5A6E73', padding: '20px', fontSize: '14px' };
+const subtitleStyle = { margin: '5px 0 0', color: 'var(--soft)', fontSize: '13px' };
+const loadingStyle = { textAlign: 'center', color: 'var(--soft)', padding: '20px', fontSize: '14px' };
 const rowStyle = { display: 'flex', gap: '16px', marginBottom: '12px', flexWrap: 'wrap' };
 const fieldStyle = { flex: 1, minWidth: '200px' };
-const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: '#15272B', marginBottom: '5px' };
+const labelStyle = { display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--ink)', marginBottom: '5px' };
 const inputStyle = {
   width: '100%',
   padding: '9px 11px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   boxSizing: 'border-box',
   fontSize: '14px',
   fontFamily: FONT,
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };
 const errorStyle = {
@@ -527,7 +527,7 @@ const errorStyle = {
   fontSize: '13.5px',
   fontWeight: 500
 };
-const dividerStyle = { border: 'none', borderTop: '1px solid #E2E9EA', margin: '18px 0' };
+const dividerStyle = { border: 'none', borderTop: '1px solid var(--line)', margin: '18px 0' };
 const sectionHeadStyle = {
   display: 'flex',
   justifyContent: 'space-between',
@@ -543,16 +543,16 @@ const sectionTitleStyle = {
   margin: 0,
   fontSize: '14px',
   fontWeight: 700,
-  color: '#056572'
+  color: 'var(--calypso-d)'
 };
 const warningBoxStyle = {
   display: 'flex',
   alignItems: 'center',
   gap: '10px',
   padding: '12px 14px',
-  backgroundColor: '#E8F5F6',
-  color: '#056572',
-  border: '1px solid #C9E7EA',
+  backgroundColor: 'var(--calypso-t)',
+  color: 'var(--calypso-d)',
+  border: '1px solid var(--accent-border)',
   borderRadius: '9px',
   fontSize: '13px',
   marginBottom: '16px'
@@ -561,11 +561,11 @@ const itemRowStyle = {
   display: 'flex',
   gap: '12px',
   alignItems: 'flex-end',
-  backgroundColor: '#F4FAFB',
+  backgroundColor: 'var(--bg-surface-alt)',
   padding: '12px',
   borderRadius: '9px',
   marginBottom: '8px',
-  border: '1px solid #E2E9EA'
+  border: '1px solid var(--line)'
 };
 const buttonAddStyle = {
   display: 'inline-flex',
@@ -573,9 +573,9 @@ const buttonAddStyle = {
   gap: '6px',
   padding: '7px 12px',
   borderRadius: '8px',
-  border: '1px solid #C9E7EA',
-  backgroundColor: '#E8F5F6',
-  color: '#056572',
+  border: '1px solid var(--accent-border)',
+  backgroundColor: 'var(--calypso-t)',
+  color: 'var(--calypso-d)',
   fontSize: '13px',
   fontWeight: 600,
   cursor: 'pointer',
@@ -598,16 +598,16 @@ const lockStyle = {
   placeItems: 'center',
   width: '38px',
   height: '38px',
-  background: '#EFEFEF',
+  background: 'var(--gray)',
   borderRadius: '8px',
-  color: '#5A6E73',
+  color: 'var(--soft)',
   flexShrink: 0
 };
 const footerStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   alignItems: 'center',
-  borderTop: '1px solid #E2E9EA',
+  borderTop: '1px solid var(--line)',
   paddingTop: '16px',
   marginTop: '12px',
   gap: '10px',

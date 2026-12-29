@@ -1,34 +1,173 @@
 /* ==========================================================================
-   SuminiApp — Sistema de Diseño Corporativo OCASA
-   Los tokens base (--calypso, --calypso-d, --calypso-t, --calypso-t2, --green,
-   --orange, --gray, --ink, --soft, --line, --font) se definen en src/index.css
+   SuminiApp — Sistema de Diseño Corporativo OCASA (Modo Claro / Modo Oscuro)
+   Fuente única de tokens CSS (sin duplicación en index.css ni Tailwind)
    ========================================================================== */
 
 :root {
-  /* Alias semánticos mapeados a tokens OCASA */
-  --ink-2: var(--ink);
-  --muted: var(--soft);
-  --muted-2: #7D9095;
-  --line-2: var(--calypso-t2);
-  --surface: #FFFFFF;
-  --bg: var(--calypso-t2);
-  --accent: var(--calypso);
-  --accent-strong: var(--calypso-d);
-  --accent-tint: var(--calypso-t);
+  color-scheme: light dark;
+
+  /* Marca OCASA - Modo Claro */
+  --calypso: #0099A8;      /* Color central: botones primarios, thead, tab activo, foco */
+  --calypso-d: #056572;    /* Cifras de KPIs, títulos de bloque, hover de botones primarios */
+  --calypso-t: #E8F5F6;    /* Fondo de badges, tags, filas de totales y chips destacados */
+  --calypso-t2: #F4FAFB;   /* Filas alternas (zebra) de tablas, fondos suaves y hover */
+  --calypso-hover: #D5EEF1;
+  --green: #8FBF4C;        /* SOLO en indicadores de cumplimiento/recepción puntual */
+  --orange: #FFAB40;       /* SOLO elemento titular/alerta crítica (KPI Pendientes de Agendar) */
+  --gray: #EFEFEF;         /* Fondos neutros deshabilitados o pasados */
+  --font: 'Segoe UI', 'Montserrat', system-ui, -apple-system, Arial, sans-serif;
+
+  /* Superficies y texto - Modo Claro */
+  --bg-page: #F4FAFB;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #F4FAFB;
+  --bg-header: #FFFFFF;
+  --ink: #15272B;
+  --soft: #5A6E73;
+  --line: #E2E9EA;
+  --thead-bg: #0099A8;
+  --thead-ink: #FFFFFF;
+  --thead-border: #056572;
+  --thead-hover: #056572;
+
+  /* Botón primario - Modo Claro */
+  --btn-primary-bg: #0099A8;
+  --btn-primary-hover: #056572;
+  --btn-primary-ink: #FFFFFF;
+
+  /* Badges de estados - Modo Claro */
+  --badge-ok-bg: #E8F5F6;
+  --badge-ok-ink: #056572;
+  --badge-ok-border: #C9E7EA;
+  --badge-done-bg: #F1F7E8;
+  --badge-done-ink: #3F6212;
+  --badge-done-border: #D9E9C2;
+  --badge-pend-bg: #FFF5E6;
+  --badge-pend-ink: #8A5200;
+  --badge-pend-border: #FFE0B2;
+  --badge-partial-bg: #D5EEF1;
+  --badge-partial-ink: #034B54;
+  --badge-partial-border: #0099A8;
+  --badge-req-bg: #F4FAFB;
+  --badge-req-ink: #056572;
+  --badge-req-border: #0099A8;
+  --badge-neutral-bg: #EFEFEF;
+  --badge-neutral-ink: #15272B;
+  --badge-neutral-border: #CBD5D8;
+
+  /* Semánticos de estado, sombras y fondo - Modo Claro */
   --accent-border: #C9E7EA;
   --success: #3F6212;
   --success-tint: #F1F7E8;
   --success-border: #D9E9C2;
   --danger: #B91C1C;
+  --danger-strong: #991B1B;
   --danger-tint: #FEF2F2;
+  --danger-tint-hover: #FEE2E2;
   --danger-border: #FECACA;
-  --info: var(--calypso-d);
-  --info-tint: var(--calypso-t);
-  --info-border: #C9E7EA;
-  --radius: 8px;
-  --radius-lg: 9px;
+  --danger-accent: #F87171;
+  --warn-ink: #15272B;
   --shadow-sm: 0 1px 2px rgba(21, 39, 43, 0.04), 0 1px 3px rgba(21, 39, 43, 0.03);
   --shadow-md: 0 8px 24px rgba(5, 101, 114, 0.12);
+  --shadow-dialog: 0 24px 60px rgba(21, 39, 43, 0.22);
+  --backdrop: rgba(21, 39, 43, 0.48);
+  --login-brand-bg: rgba(5, 101, 114, 0.9);
+  --bg-page-image: url('/ocasa-landing-bg.svg');
+
+  /* Alias semánticos */
+  --ink-2: var(--ink);
+  --muted: var(--soft);
+  --muted-2: var(--soft);
+  --line-2: var(--bg-surface-alt);
+  --surface: var(--bg-surface);
+  --bg: var(--bg-page);
+  --accent: var(--calypso);
+  --accent-strong: var(--calypso-d);
+  --accent-tint: var(--calypso-t);
+  --info: var(--calypso-d);
+  --info-tint: var(--calypso-t);
+  --info-border: var(--accent-border);
+  --radius: 8px;
+  --radius-lg: 9px;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Marca OCASA adaptada para alto contraste en fondo oscuro */
+  --calypso: #00B4C5;
+  --calypso-d: #3AD2E0;
+  --calypso-t: rgba(0, 180, 197, 0.16);
+  --calypso-t2: #122126;
+  --calypso-hover: rgba(0, 180, 197, 0.26);
+  --green: #9ED15A;
+  --orange: #FFB74D;
+  --gray: #17272E;
+
+  /* Superficies y texto - Modo Oscuro (Deep Navy & Calypso) */
+  --bg-page: #0B1316;
+  --bg-surface: #0F1A1E;
+  --bg-surface-alt: #132227;
+  --bg-header: #0D161A;
+  --ink: #E6F2F4;
+  --soft: #8DA6AD;
+  --line: #1E333C;
+  --thead-bg: #122830;
+  --thead-ink: #E6F2F4;
+  --thead-border: #1E333C;
+  --thead-hover: #183641;
+
+  /* Botón primario en oscuro: texto #0B1316 sobre calypso (7,45:1 / 10,25:1 AAA) */
+  --btn-primary-bg: #00B4C5;
+  --btn-primary-hover: #3AD2E0;
+  --btn-primary-ink: #0B1316;
+
+  /* Badges de estados - Modo Oscuro */
+  --badge-ok-bg: rgba(0, 180, 197, 0.18);
+  --badge-ok-ink: #5CE1EC;
+  --badge-ok-border: rgba(0, 180, 197, 0.35);
+  --badge-done-bg: rgba(143, 191, 76, 0.18);
+  --badge-done-ink: #B4E070;
+  --badge-done-border: rgba(143, 191, 76, 0.35);
+  --badge-pend-bg: rgba(255, 171, 64, 0.18);
+  --badge-pend-ink: #FFCA7A;
+  --badge-pend-border: rgba(255, 171, 64, 0.35);
+  --badge-partial-bg: rgba(0, 180, 197, 0.22);
+  --badge-partial-ink: #7CEAF2;
+  --badge-partial-border: rgba(0, 180, 197, 0.45);
+  --badge-req-bg: rgba(0, 180, 197, 0.12);
+  --badge-req-ink: #5CE1EC;
+  --badge-req-border: rgba(0, 180, 197, 0.45);
+  --badge-neutral-bg: #17272E;
+  --badge-neutral-ink: #D2E3E7;
+  --badge-neutral-border: #2B4550;
+
+  /* Semánticos de estado, sombras y fondo - Modo Oscuro */
+  --accent-border: rgba(0, 180, 197, 0.35);
+  --success: #B4E070;
+  --success-tint: rgba(143, 191, 76, 0.18);
+  --success-border: rgba(143, 191, 76, 0.35);
+  --danger: #FCA5A5;
+  --danger-strong: #DC2626;
+  --danger-tint: rgba(239, 68, 68, 0.16);
+  --danger-tint-hover: rgba(239, 68, 68, 0.26);
+  --danger-border: rgba(248, 113, 113, 0.38);
+  --danger-accent: #F87171;
+  --warn-ink: #0B1316;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.65);
+  --backdrop: rgba(3, 8, 10, 0.72);
+  --login-brand-bg: rgba(7, 40, 48, 0.94);
+  --bg-page-image: linear-gradient(rgba(11, 19, 22, 0.88), rgba(11, 19, 22, 0.92)), url('/ocasa-landing-bg.svg');
 }
 
 * {
@@ -36,8 +175,9 @@
 }
 
 html {
-  background-color: var(--bg);
+  background-color: var(--bg-page);
   scrollbar-gutter: stable;
+  accent-color: var(--calypso);
 }
 
 @supports not (scrollbar-gutter: stable) {
@@ -50,14 +190,61 @@ body {
   margin: 0;
   font-family: var(--font);
   color: var(--ink);
-  background-color: var(--bg);
-  background-image: url('/ocasa-landing-bg.svg');
+  background-color: var(--bg-page);
+  background-image: var(--bg-page-image);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
   min-height: 100vh;
+  transition: background-color 0.2s ease, color 0.2s ease;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Contraste de placeholders, controles nativos, foco y autocompletado del navegador */
+input::placeholder,
+textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+
+select,
+option {
+  background-color: var(--bg-surface);
+  color: var(--ink);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--calypso);
+  outline-offset: 1px;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  background-color: var(--gray);
+  color: var(--soft);
+  cursor: not-allowed;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+select:-webkit-autofill,
+textarea:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: 0 0 0 1000px var(--bg-surface) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+input:autofill,
+select:autofill,
+textarea:autofill {
+  color: var(--ink);
+  background-color: var(--bg-surface);
 }
 
 ::selection {
@@ -91,8 +278,9 @@ body {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #FFFFFF;
+  background: var(--bg-header);
   border-bottom: 1px solid var(--line);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .dep-topbar-inner {
@@ -113,13 +301,14 @@ body {
   min-width: 0;
 }
 
-/* Área de resguardo OCASA: fondo blanco puro y margen mínimo equivalente a la altura de la flecha (28px) */
+/* Área de resguardo OCASA: margen mínimo equivalente a la altura de la flecha (28px) */
 .dep-brand-logo-wrap {
   display: inline-flex;
   align-items: center;
-  background: #FFFFFF;
+  background: var(--bg-header);
   padding: 28px;
   flex-shrink: 0;
+  transition: background-color 0.2s ease;
 }
 
 .dep-brand-logo {
@@ -183,8 +372,9 @@ body {
 
 /* Barra de pestañas horizontales (single-row con scroll horizontal en móvil) */
 .dep-tabsbar {
-  background: #FFFFFF;
+  background: var(--bg-header);
   border-bottom: 1px solid var(--line);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .dep-tabs-inner {
@@ -272,11 +462,12 @@ body {
   padding: 20px 20px 36px;
 }
 
-/* Pie de página con logo OCASA sobre fondo blanco y área de resguardo */
+/* Pie de página con logo OCASA y área de resguardo */
 .dep-footer {
-  background: #FFFFFF;
+  background: var(--bg-header);
   border-top: 1px solid var(--line);
   padding: 0 20px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .dep-footer-inner {
@@ -301,9 +492,10 @@ body {
 .dep-footer-logo-wrap {
   display: inline-flex;
   align-items: center;
-  background: #FFFFFF;
+  background: var(--bg-header);
   padding: 28px;
   flex-shrink: 0;
+  transition: background-color 0.2s ease;
 }
 
 .dep-footer-logo {
@@ -357,14 +549,21 @@ body {
   border-radius: 8px;
   cursor: pointer;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
   transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
   white-space: nowrap;
 }
 
+.dep-btn-theme {
+  padding: 8px 10px;
+  min-width: 36px;
+  min-height: 36px;
+  color: var(--calypso-d);
+}
+
 .dep-btn:hover:not(:disabled) {
-  background: var(--calypso-t2);
+  background: var(--bg-surface-alt);
   border-color: var(--accent-border);
 }
 
@@ -384,21 +583,22 @@ body {
 
 .dep-btn-primary,
 .dep-btn-accent {
-  background: var(--calypso);
-  color: #FFFFFF;
-  border-color: var(--calypso);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
   font-size: 14px;
   font-weight: 700;
 }
 
 .dep-btn-primary:hover:not(:disabled),
 .dep-btn-accent:hover:not(:disabled) {
-  background: var(--calypso-d);
-  border-color: var(--calypso-d);
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+  color: var(--btn-primary-ink);
 }
 
 .dep-btn-logout {
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--soft);
   border-color: var(--line);
 }
@@ -416,19 +616,19 @@ body {
 }
 
 .dep-btn-danger:hover:not(:disabled) {
-  background: #FEE2E2;
+  background: var(--danger-tint-hover);
 }
 
 .dep-btn-danger-solid {
-  background: var(--danger);
+  background: var(--danger-strong);
   color: #FFFFFF;
-  border-color: var(--danger);
+  border-color: var(--danger-strong);
   font-weight: 700;
 }
 
 .dep-btn-danger-solid:hover:not(:disabled) {
-  background: #991B1B;
-  border-color: #991B1B;
+  background: #7F1D1D;
+  border-color: #7F1D1D;
 }
 
 /* ==========================================================================
@@ -454,7 +654,7 @@ body {
 }
 
 .dep-kpi-card {
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 14px 16px;
@@ -462,6 +662,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 /* Único elemento titular con acento naranja (#FFAB40) según guía OCASA */
@@ -502,7 +703,7 @@ body {
 
 .dep-kpi-icon--orange {
   background: var(--orange);
-  color: var(--ink);
+  color: var(--warn-ink);
 }
 
 .dep-kpi-value {
@@ -514,7 +715,7 @@ body {
 }
 
 .dep-kpi-value--pending {
-  color: var(--ink);
+  color: var(--warn-ink);
   background: var(--orange);
   padding: 2px 10px;
   border-radius: 6px;
@@ -544,12 +745,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 14px 16px;
   margin-bottom: 16px;
   box-shadow: var(--shadow-sm);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .dep-toolbar-row {
@@ -582,7 +784,7 @@ body {
   padding: 9px 12px 9px 36px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -612,7 +814,7 @@ body {
   padding: 7px 10px;
   border-radius: 8px;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
 }
 
@@ -636,7 +838,7 @@ body {
   padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--soft);
   font-family: var(--font);
   font-size: 12.5px;
@@ -648,7 +850,7 @@ body {
 .dep-chip:hover {
   border-color: var(--calypso);
   color: var(--calypso-d);
-  background: var(--calypso-t2);
+  background: var(--bg-surface-alt);
 }
 
 .dep-chip.active {
@@ -679,7 +881,7 @@ body {
   flex-wrap: wrap;
   margin-top: 14px;
   padding: 10px 14px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   font-size: 13px;
@@ -687,16 +889,17 @@ body {
 }
 
 /* ==========================================================================
-   TABLA DE ÓRDENES DE COMPRA (thead calypso #0099A8 + zebra #F4FAFB)
+   TABLA DE ÓRDENES DE COMPRA (thead + zebra con tokens claro/oscuro)
    ========================================================================== */
 .dep-table-wrap {
   overflow-x: auto;
   scroll-padding-inline: 12px;
   min-height: 420px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .dep-table-wrap:focus-visible {
@@ -752,13 +955,13 @@ table.dep-table {
 }
 
 .dep-table thead th {
-  background: var(--calypso);
-  color: #FFFFFF;
+  background: var(--thead-bg);
+  color: var(--thead-ink);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
   padding: 11px 10px;
-  border-bottom: 1px solid var(--calypso-d);
+  border-bottom: 1px solid var(--thead-border);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -770,12 +973,12 @@ table.dep-table {
 }
 
 .dep-table thead th.sortable:hover {
-  background: var(--calypso-d);
+  background: var(--thead-hover);
 }
 
 /* Fila de filtros por columna debajo de los encabezados */
 .dep-table thead tr.dep-filter-row th {
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
   font-weight: 400;
   padding: 7px 8px;
@@ -794,7 +997,7 @@ table.dep-table {
   padding: 5px 8px;
   border-radius: 6px;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -950,7 +1153,7 @@ table.dep-table {
   border-radius: 7px;
   cursor: pointer;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
   text-decoration: none;
   transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
@@ -974,23 +1177,23 @@ table.dep-table {
 }
 
 .dep-abtn-info:hover {
-  background: #D5EEF1;
+  background: var(--calypso-hover);
   border-color: var(--calypso);
 }
 
-/* Botón primario de recepción en calypso (negrita >= 14px para contraste WCAG sobre #0099A8) */
+/* Botón primario de recepción en calypso */
 .dep-abtn-primary {
-  background: var(--calypso);
-  color: #FFFFFF;
-  border-color: var(--calypso);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  border-color: var(--btn-primary-bg);
   font-size: 14px;
   font-weight: 700;
 }
 
 .dep-abtn-primary:hover {
-  background: var(--calypso-d);
-  border-color: var(--calypso-d);
-  color: #FFFFFF;
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
+  color: var(--btn-primary-ink);
 }
 
 .dep-abtn-done {
@@ -1006,7 +1209,7 @@ table.dep-table {
 }
 
 .dep-abtn-danger:hover {
-  background: #FEE2E2;
+  background: var(--danger-tint-hover);
   color: var(--danger);
 }
 
@@ -1095,9 +1298,9 @@ dialog.dep-dialog {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
-  box-shadow: 0 24px 60px rgba(21, 39, 43, 0.22);
+  box-shadow: var(--shadow-dialog);
   font-family: var(--font);
   overflow: auto;
 }
@@ -1116,7 +1319,7 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(21, 39, 43, 0.48);
+  background: var(--backdrop);
   backdrop-filter: blur(2px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -1228,7 +1431,7 @@ dialog::backdrop {
   max-width: min(380px, calc(100vw - 32px));
   border-radius: 9px;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
   box-shadow: var(--shadow-md);
   font-family: var(--font);
@@ -1377,7 +1580,7 @@ dialog::backdrop {
 }
 
 .dep-exc-card {
-  background: #FFFFFF;
+  background: var(--bg-surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   padding: 18px;
@@ -1425,19 +1628,19 @@ dialog::backdrop {
 }
 
 .dep-cal-swatch--cerrado {
-  background: #FEF2F2;
-  border: 1px solid #F87171;
+  background: var(--danger-tint);
+  border: 1px solid var(--danger-accent);
 }
 
 .dep-cal-swatch--horario {
-  background: #E8F5F6;
-  border: 1px solid #0099A8;
+  background: var(--badge-ok-bg);
+  border: 1px solid var(--calypso);
 }
 
 .dep-cal-swatch--cupos {
-  background: #D5EEF1;
-  border: 1px solid #056572;
-  border-left: 3px solid #8FBF4C;
+  background: var(--badge-partial-bg);
+  border: 1px solid var(--badge-partial-border);
+  border-left: 3px solid var(--green);
 }
 
 .dep-cal-weekdays {
@@ -1467,7 +1670,7 @@ dialog::backdrop {
   padding: 6px 4px;
   border-radius: 7px;
   border: 1px solid var(--line);
-  background: #FFFFFF;
+  background: var(--bg-surface);
   color: var(--ink);
   font-family: var(--font);
   display: flex;
@@ -1481,7 +1684,7 @@ dialog::backdrop {
 
 .dep-cal-cell:hover:not(.dep-cal-cell--empty) {
   border-color: var(--calypso);
-  background: var(--calypso-t2);
+  background: var(--bg-surface-alt);
 }
 
 .dep-cal-cell--empty {
@@ -1496,22 +1699,22 @@ dialog::backdrop {
 }
 
 .dep-cal-cell--cerrado {
-  background: #FEF2F2;
-  border-color: #F87171;
-  color: #991B1B;
+  background: var(--danger-tint);
+  border-color: var(--danger-accent);
+  color: var(--danger);
 }
 
 .dep-cal-cell--horario {
-  background: #E8F5F6;
-  border-color: #0099A8;
-  color: #056572;
+  background: var(--badge-ok-bg);
+  border-color: var(--calypso);
+  color: var(--badge-ok-ink);
 }
 
 .dep-cal-cell--cupos {
-  background: #D5EEF1;
-  border-color: #056572;
-  border-left: 3px solid #8FBF4C;
-  color: #034B54;
+  background: var(--badge-partial-bg);
+  border-color: var(--badge-partial-border);
+  border-left: 3px solid var(--green);
+  color: var(--badge-partial-ink);
 }
 
 .dep-cal-cell--today .dep-cal-daynum {
@@ -1520,8 +1723,8 @@ dialog::backdrop {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--calypso-d);
-  color: #FFFFFF;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .dep-cal-cell--selected {
@@ -1550,19 +1753,19 @@ dialog::backdrop {
   align-items: flex-start;
   gap: 8px;
   padding: 10px 12px;
-  background: #FFF5E6;
-  border: 1px solid #FFAB40;
+  background: var(--badge-pend-bg);
+  border: 1px solid var(--orange);
   border-radius: 8px;
-  color: #15272B;
+  color: var(--ink);
   font-size: 12.5px;
   line-height: 1.4;
   margin-bottom: 12px;
 }
 
 .dep-exc-impact {
-  background: #FFF5E6;
-  border: 1px solid #FFAB40;
-  border-left: 4px solid #FFAB40;
+  background: var(--badge-pend-bg);
+  border: 1px solid var(--orange);
+  border-left: 4px solid var(--orange);
   border-radius: var(--radius-lg);
   padding: 14px 16px;
   margin-bottom: 16px;
@@ -1588,8 +1791,8 @@ dialog::backdrop {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 12px;
-  background: #FFAB40;
-  color: #15272B;
+  background: var(--orange);
+  color: var(--warn-ink);
   font-size: 12px;
   font-weight: 700;
 }
@@ -1608,8 +1811,8 @@ dialog::backdrop {
   margin-left: 6px;
   padding: 1px 8px;
   border-radius: 10px;
-  background: #FFFFFF;
-  border: 1px solid #E2E9EA;
+  background: var(--bg-surface);
+  border: 1px solid var(--line);
   font-size: 11px;
   font-weight: 700;
   color: var(--calypso-d);

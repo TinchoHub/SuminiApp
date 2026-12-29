@@ -217,23 +217,23 @@ export function VistaCalendario({ puedeConfirmar = false }) {
               if (excDia.tipo === 'CERRADO') {
                 excBannerLabel = 'Cerrado';
                 excBannerStyle = {
-                  backgroundColor: '#FEF2F2',
-                  color: '#991B1B',
-                  borderBottom: '1px solid #FECACA'
+                  backgroundColor: 'var(--danger-tint)',
+                  color: 'var(--danger)',
+                  borderBottom: '1px solid var(--danger-border)'
                 };
               } else if (excDia.tipo === 'HORARIO_ESPECIAL') {
                 excBannerLabel = `Especial ${excDia.hora_inicio?.slice(0, 5)}–${excDia.hora_fin?.slice(0, 5)} hs`;
                 excBannerStyle = {
-                  backgroundColor: '#E8F5F6',
-                  color: '#056572',
-                  borderBottom: '1px solid #C9E7EA'
+                  backgroundColor: 'var(--badge-ok-bg)',
+                  color: 'var(--badge-ok-ink)',
+                  borderBottom: '1px solid var(--badge-ok-border)'
                 };
               } else if (excDia.tipo === 'CUPOS_ESPECIALES') {
                 excBannerLabel = `Cupos: ${excDia.cupos_por_hora}/h`;
                 excBannerStyle = {
-                  backgroundColor: '#D5EEF1',
-                  color: '#034B54',
-                  borderBottom: '1px solid #B7E0E4'
+                  backgroundColor: 'var(--badge-partial-bg)',
+                  color: 'var(--badge-partial-ink)',
+                  borderBottom: '1px solid var(--badge-partial-border)'
                 };
               }
             }
@@ -242,33 +242,33 @@ export function VistaCalendario({ puedeConfirmar = false }) {
               <div
                 key={dateStr}
                 style={{
-                  backgroundColor: '#FFFFFF',
-                  border: hoyFlag ? '1.5px solid #0099A8' : '1px solid #E2E9EA',
+                  backgroundColor: 'var(--bg-surface)',
+                  border: hoyFlag ? '1.5px solid var(--calypso)' : '1px solid var(--line)',
                   borderRadius: '9px',
                   minHeight: '380px',
                   boxShadow: hoyFlag
-                    ? '0 4px 14px rgba(0, 153, 168, 0.14)'
-                    : '0 1px 2px rgba(21, 39, 43, 0.04)',
+                    ? '0 4px 14px rgba(0, 153, 168, 0.16)'
+                    : 'var(--shadow-sm)',
                   overflow: 'hidden'
                 }}
               >
                 <div
                   style={{
-                    backgroundColor: hoyFlag ? '#0099A8' : '#F4FAFB',
-                    color: hoyFlag ? '#FFFFFF' : '#056572',
+                    backgroundColor: hoyFlag ? 'var(--btn-primary-bg)' : 'var(--bg-surface-alt)',
+                    color: hoyFlag ? 'var(--btn-primary-ink)' : 'var(--calypso-d)',
                     padding: '10px',
                     textAlign: 'center',
                     fontWeight: 700,
                     fontSize: '14px',
                     textTransform: 'capitalize',
-                    borderBottom: hoyFlag ? '1px solid #056572' : '1px solid #E2E9EA',
+                    borderBottom: hoyFlag ? '1px solid var(--thead-border)' : '1px solid var(--line)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '6px'
                   }}
                 >
-                  {hoyFlag && <span style={{ color: '#E8F5F6' }}>●</span>}
+                  {hoyFlag && <span style={{ opacity: 0.85 }}>●</span>}
                   {formatPlainDateShort(dayPlain)}
                 </div>
 
@@ -311,14 +311,14 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                       const hora = t.hora_inicio ? t.hora_inicio.slice(0, 5) : '00:00';
                       const estado = t.estado || 'SOLICITADO';
 
-                      let borderColor = '#0099A8';
-                      let bgColor = '#E8F5F6';
+                      let borderColor = 'var(--calypso)';
+                      let bgColor = 'var(--badge-ok-bg)';
                       if (estado === 'CONFIRMADO') {
-                        borderColor = '#056572';
-                        bgColor = '#E8F5F6';
+                        borderColor = 'var(--calypso-d)';
+                        bgColor = 'var(--badge-ok-bg)';
                       } else if (estado === 'COMPLETADO') {
-                        borderColor = '#8FBF4C';
-                        bgColor = '#F1F7E8';
+                        borderColor = 'var(--green)';
+                        bgColor = 'var(--badge-done-bg)';
                       }
 
                       return (
@@ -331,7 +331,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                             width: '100%',
                             fontFamily: FONT,
                             backgroundColor: bgColor,
-                            border: '1px solid #E2E9EA',
+                            border: '1px solid var(--line)',
                             borderLeft: `3px solid ${borderColor}`,
                             borderRadius: '8px',
                             padding: '9px',
@@ -345,7 +345,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                               justifyContent: 'space-between',
                               alignItems: 'center',
                               fontWeight: 700,
-                              color: '#15272B'
+                              color: 'var(--ink)'
                             }}
                           >
                             <span
@@ -358,7 +358,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                             >
                               <IconClock size={12} /> {hora}
                             </span>
-                            <span style={{ color: '#056572', fontFamily: 'monospace', fontSize: '11.5px' }}>
+                            <span style={{ color: 'var(--calypso-d)', fontFamily: 'monospace', fontSize: '11.5px' }}>
                               {t.patente_vehiculo}
                             </span>
                           </div>
@@ -366,7 +366,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                             style={{
                               fontWeight: 600,
                               marginTop: '5px',
-                              color: '#15272B',
+                              color: 'var(--ink)',
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis'
@@ -374,7 +374,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                           >
                             {provNom}
                           </div>
-                          <div style={{ color: '#5A6E73', fontSize: '11px', marginTop: '2px' }}>
+                          <div style={{ color: 'var(--soft)', fontSize: '11px', marginTop: '2px' }}>
                             {ocNum}
                           </div>
                         </button>
@@ -436,7 +436,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
               />
               <DetalleFila
                 label="Estado"
-                valor={<span style={{ fontWeight: 700, color: '#056572' }}>{selectedTurno.estado}</span>}
+                valor={<span style={{ fontWeight: 700, color: 'var(--calypso-d)' }}>{selectedTurno.estado}</span>}
               />
             </div>
 
@@ -471,12 +471,12 @@ function DetalleFila({ label, valor }) {
         justifyContent: 'space-between',
         gap: '16px',
         padding: '11px 0',
-        borderBottom: '1px solid #E2E9EA',
+        borderBottom: '1px solid var(--line)',
         fontSize: '14px'
       }}
     >
-      <span style={{ color: '#5A6E73', fontWeight: 500 }}>{label}</span>
-      <span style={{ color: '#15272B', fontWeight: 600, textAlign: 'right' }}>{valor}</span>
+      <span style={{ color: 'var(--soft)', fontWeight: 500 }}>{label}</span>
+      <span style={{ color: 'var(--ink)', fontWeight: 600, textAlign: 'right' }}>{valor}</span>
     </div>
   );
 }
@@ -487,10 +487,10 @@ const toolbarStyle = {
   justifyContent: 'space-between',
   alignItems: 'center',
   marginBottom: '18px',
-  backgroundColor: '#FFFFFF',
+  backgroundColor: 'var(--bg-surface)',
   padding: '12px 14px',
   borderRadius: '9px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   boxShadow: 'var(--shadow-sm)',
   flexWrap: 'wrap',
   gap: '12px'
@@ -501,9 +501,9 @@ const navBtnStyle = {
   width: '36px',
   height: '36px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
-  backgroundColor: '#FFFFFF',
-  color: '#15272B',
+  border: '1px solid var(--line)',
+  backgroundColor: 'var(--bg-surface)',
+  color: 'var(--ink)',
   cursor: 'pointer'
 };
 const todayBtnStyle = {
@@ -513,8 +513,8 @@ const todayBtnStyle = {
   padding: '8px 14px',
   borderRadius: '8px',
   border: 'none',
-  backgroundColor: '#0099A8',
-  color: '#FFFFFF',
+  backgroundColor: 'var(--btn-primary-bg)',
+  color: 'var(--btn-primary-ink)',
   cursor: 'pointer',
   fontSize: '14px',
   fontWeight: 700,
@@ -524,7 +524,7 @@ const weekRangeStyle = {
   fontWeight: 700,
   fontSize: '14px',
   marginLeft: '8px',
-  color: '#056572',
+  color: 'var(--calypso-d)',
   textTransform: 'capitalize'
 };
 const searchIconStyle = {
@@ -532,23 +532,23 @@ const searchIconStyle = {
   left: '11px',
   top: '50%',
   transform: 'translateY(-50%)',
-  color: '#5A6E73',
+  color: 'var(--soft)',
   display: 'flex',
   pointerEvents: 'none'
 };
 const searchInputStyle = {
   padding: '9px 12px 9px 34px',
   borderRadius: '8px',
-  border: '1px solid #E2E9EA',
+  border: '1px solid var(--line)',
   fontSize: '13px',
   width: '230px',
   fontFamily: FONT,
-  color: '#15272B',
-  backgroundColor: '#FFFFFF',
+  color: 'var(--ink)',
+  backgroundColor: 'var(--bg-surface)',
   outline: 'none',
   boxSizing: 'border-box'
 };
-const loadingStyle = { color: '#5A6E73', fontSize: '14px' };
+const loadingStyle = { color: 'var(--soft)', fontSize: '14px' };
 const errorStyle = {
   display: 'flex',
   alignItems: 'center',
@@ -570,7 +570,7 @@ const gridStyle = {
 };
 const emptyDayStyle = {
   fontSize: '12px',
-  color: '#5A6E73',
+  color: 'var(--soft)',
   fontStyle: 'italic',
   textAlign: 'center',
   display: 'block',
@@ -580,8 +580,8 @@ const patenteStyle = {
   fontFamily: 'monospace',
   fontSize: '14px',
   fontWeight: 700,
-  backgroundColor: '#E8F5F6',
-  color: '#056572',
+  backgroundColor: 'var(--calypso-t)',
+  color: 'var(--calypso-d)',
   padding: '3px 8px',
   borderRadius: '6px'
 };

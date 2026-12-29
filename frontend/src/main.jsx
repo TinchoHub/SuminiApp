@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import './index.css';
 import './styles/theme.css';
+import { ThemeProvider } from './context/ThemeProvider';
 import { ToastProvider } from './components/ToastProvider';
 import App from './App';
 import AgendarTurno from './pages/AgendarTurno';
@@ -23,17 +24,19 @@ async function bootstrap() {
 
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
-      <ToastProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Ruta Pública: Portal del Proveedor para agendar turno */}
-            <Route path="/agendar/:token" element={<AgendarTurno />} />
+      <ThemeProvider>
+        <ToastProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Ruta Pública: Portal del Proveedor para agendar turno */}
+              <Route path="/agendar/:token" element={<AgendarTurno />} />
 
-            {/* Rutas autenticadas de la consola (/, /ordenes, /calendario, /catalogos, /configuracion, /usuarios) */}
-            <Route path="/*" element={<App />} />
-          </Routes>
-        </BrowserRouter>
-      </ToastProvider>
+              {/* Rutas autenticadas de la consola (/, /ordenes, /calendario, /catalogos, /configuracion, /usuarios) */}
+              <Route path="/*" element={<App />} />
+            </Routes>
+          </BrowserRouter>
+        </ToastProvider>
+      </ThemeProvider>
     </React.StrictMode>
   );
 }

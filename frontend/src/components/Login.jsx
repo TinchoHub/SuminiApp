@@ -1,6 +1,8 @@
 // frontend/src/components/Login.jsx
 import { useState } from 'react';
 import { supabase } from '../services/api';
+import { OcasaLogo } from './OcasaLogo';
+import { ThemeToggle } from './ThemeToggle';
 import { IconKey, IconAlert, IconMail, IconLock } from './Icon';
 
 export function Login({ onLoginSuccess }) {
@@ -42,16 +44,7 @@ export function Login({ onLoginSuccess }) {
         <div style={brandGlowStyle} aria-hidden="true" />
         <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={logoPlaqueStyle}>
-            <img
-              src="/ocasa-logo.svg"
-              alt="OCASA"
-              style={{
-                height: '32px',
-                width: 'auto',
-                objectFit: 'contain',
-                display: 'block'
-              }}
-            />
+            <OcasaLogo height={32} />
           </div>
           <h2 style={brandTitleStyle}>SuminiApp · Control de Depósito</h2>
           <p style={brandTextStyle}>
@@ -63,6 +56,9 @@ export function Login({ onLoginSuccess }) {
 
       {/* Panel de formulario */}
       <div style={formPanelStyle}>
+        <div style={floatingToggleStyle}>
+          <ThemeToggle />
+        </div>
         <div style={cardStyle}>
           <div style={{ marginBottom: '24px' }}>
             <span style={eyebrowStyle}>Acceso al sistema</span>
@@ -137,16 +133,7 @@ export function Login({ onLoginSuccess }) {
 
           <div style={cardFooterStyle}>
             <div style={footerLogoWrapStyle}>
-              <img
-                src="/ocasa-logo.svg"
-                alt="OCASA"
-                style={{
-                  height: '28px',
-                  width: 'auto',
-                  objectFit: 'contain',
-                  display: 'block'
-                }}
-              />
+              <OcasaLogo height={28} />
             </div>
             <span>SuminiApp</span>
           </div>
@@ -163,7 +150,7 @@ const brandPanelStyle = {
   flexDirection: 'column',
   justifyContent: 'space-between',
   padding: '48px 44px',
-  backgroundColor: 'rgba(5, 101, 114, 0.9)',
+  backgroundColor: 'var(--login-brand-bg)',
   color: '#FFFFFF'
 };
 
@@ -180,16 +167,17 @@ const brandGlowStyle = {
 const logoPlaqueStyle = {
   display: 'inline-flex',
   alignItems: 'center',
-  backgroundColor: '#FFFFFF',
+  backgroundColor: 'var(--bg-surface)',
   borderRadius: '9px',
   padding: '32px',
-  marginBottom: '28px'
+  marginBottom: '28px',
+  border: '1px solid var(--line)'
 };
 
 const footerLogoWrapStyle = {
   display: 'inline-flex',
   alignItems: 'center',
-  backgroundColor: '#FFFFFF',
+  backgroundColor: 'var(--bg-surface)',
   padding: '28px'
 };
 
@@ -220,6 +208,7 @@ const brandFooterStyle = {
 };
 
 const formPanelStyle = {
+  position: 'relative',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -227,10 +216,17 @@ const formPanelStyle = {
   backgroundColor: 'transparent'
 };
 
+const floatingToggleStyle = {
+  position: 'absolute',
+  top: '16px',
+  right: '16px',
+  zIndex: 2
+};
+
 const cardStyle = {
   width: '100%',
   maxWidth: '420px',
-  backgroundColor: '#FFFFFF',
+  backgroundColor: 'var(--bg-surface)',
   border: '1px solid var(--line)',
   borderRadius: '9px',
   padding: '32px',
@@ -281,13 +277,13 @@ const inputStyle = {
   fontSize: '14px',
   fontFamily: 'var(--font)',
   color: 'var(--ink)',
-  backgroundColor: '#FFFFFF',
+  backgroundColor: 'var(--bg-surface)',
   boxSizing: 'border-box',
   outline: 'none',
   transition: 'border-color .15s, box-shadow .15s'
 };
-const inputFocusStyle = { borderColor: '#0099A8', boxShadow: '0 0 0 3px #E8F5F6' };
-const inputBlurStyle = { borderColor: '#E2E9EA', boxShadow: 'none' };
+const inputFocusStyle = { borderColor: 'var(--calypso)', boxShadow: '0 0 0 3px var(--calypso-t)' };
+const inputBlurStyle = { borderColor: 'var(--line)', boxShadow: 'none' };
 
 const errorStyle = {
   display: 'flex',
