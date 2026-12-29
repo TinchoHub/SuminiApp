@@ -148,41 +148,21 @@ export default function AgendarTurno() {
       return;
     }
 
-    if (configDisponibilidad.length > 0) {
-      const configDia = configDisponibilidad.find((c) => Number(c.dia_semana) === numDiaSemana);
-      if (!configDia || !configDia.activo) {
-        setAdvertenciaFecha(
-          `Los días ${NOMBRES_DIAS[numDiaSemana]} no están habilitados para recepción de mercadería.`
-        );
-        setFechaTurno('');
-        return;
-      }
-
-      const horasFallback = generateHourlySlots(configDia.hora_inicio, configDia.hora_fin).map(
-        (hora) => ({
-          hora,
-          disponibles: configDia.cupos_por_hora || 1,
-          cupos_totales: configDia.cupos_por_hora || 1,
-          habilitado: true
-        })
-      );
-      setSlotsDisponibles(horasFallback);
-      if (horasFallback[0]) setHoraInicio(horasFallback[0].hora);
-    }
-
     setFechaTurno(selectedDate);
+    setHoraInicio('');
+    setSlotsDisponibles([]);
 
-    // Consultar disponibilidad real en tiempo real por franja horaria
+    // Consultar siempre la disponibilidad real en el servidor (aplica excepciones por fecha y cupos en vivo)
     try {
       setLoadingSlots(true);
       const resDisp = await getDisponibilidadHorariaPublica(selectedDate, oc?.id);
       if (resDisp.ok && resDisp.data) {
         const { dia_activo, cupo_diario_completo, slots } = resDisp.data;
         if (!dia_activo) {
-          setAdvertenciaFecha(
-            `Los días ${NOMBRES_DIAS[numDiaSemana]} no están habilitados para recepción.`
-          );
+          setAdvertenciaFecha('La fecha seleccionada no está disponible para recepciones.');
           setFechaTurno('');
+          setSlotsDisponibles([]);
+          setHoraInicio('');
           return;
         }
         if (cupo_diario_completo) {
@@ -204,10 +184,39 @@ export default function AgendarTurno() {
               `Todos los horarios del día ${selectedDate} están completos. Por favor elegí otra fecha.`
             );
           }
+        } else {
+          setAdvertenciaFecha('La fecha seleccionada no tiene horarios disponibles.');
+          setFechaTurno('');
+          setSlotsDisponibles([]);
+          setHoraInicio('');
         }
       }
     } catch {
-      // Si falla la consulta de cupos en vivo, la validación del backend igualmente protege al enviar
+      // Fallback solo si falla la red: usar la regla semanal (el backend igualmente valida al enviar)
+      if (configDisponibilidad.length > 0) {
+        const configDia = configDisponibilidad.find((c) => Number(c.dia_semana) === numDiaSemana);
+        if (!configDia || !configDia.activo) {
+          setAdvertenciaFecha(
+            `Los días ${NOMBRES_DIAS[numDiaSemana]} no están habilitados para recepción.`
+          );
+          setFechaTurno('');
+          setSlotsDisponibles([]);
+          return;
+        }
+        const horasFallback = generateHourlySlots(configDia.hora_inicio, configDia.hora_fin).map(
+          (hora) => ({
+            hora,
+            disponibles: configDia.cupos_por_hora || 1,
+            cupos_totales: configDia.cupos_por_hora || 1,
+            habilitado: true
+          })
+        );
+        setSlotsDisponibles(horasFallback);
+        if (horasFallback[0]) setHoraInicio(horasFallback[0].hora);
+      } else {
+        setSlotsDisponibles(DEFAULT_SLOTS);
+        setHoraInicio(DEFAULT_SLOTS[0].hora);
+      }
     } finally {
       setLoadingSlots(false);
     }

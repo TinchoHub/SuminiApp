@@ -102,6 +102,14 @@ export const getConfiguracionDisponibilidad = async () =>
   (await api.get('/configuracion-disponibilidad')).data;
 export const updateConfiguracionDisponibilidad = async (configuracion) =>
   (await api.put('/configuracion-disponibilidad', { configuracion })).data;
+export const getExcepcionesDisponibilidad = async (params = {}) =>
+  (await api.get('/configuracion-excepciones', { params })).data;
+export const createExcepcionDisponibilidad = async (payload) =>
+  (await api.post('/configuracion-excepciones', payload)).data;
+export const updateExcepcionDisponibilidad = async (id, payload) =>
+  (await api.put(`/configuracion-excepciones/${id}`, payload)).data;
+export const deleteExcepcionDisponibilidad = async (id) =>
+  (await api.delete(`/configuracion-excepciones/${id}`)).data;
 export const getTurnosCalendario = async (params = {}) =>
   (await api.get('/turnos/calendario', { params })).data;
 

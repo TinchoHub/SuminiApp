@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { getConfiguracionDisponibilidad, updateConfiguracionDisponibilidad } from '../services/api';
 import { useToast } from './toastContext';
+import { CalendarioExcepciones } from './CalendarioExcepciones';
 import { IconClock, IconSave, IconAlert } from './Icon';
 
 const DIAS_SEMANA_MAP = [
@@ -99,7 +100,7 @@ export function ConfigDisponibilidad() {
   };
 
   return (
-    <div style={{ fontFamily: FONT, maxWidth: '920px', margin: '0 auto' }}>
+    <div style={{ fontFamily: FONT, maxWidth: '1040px', margin: '0 auto' }}>
       <div style={{ marginBottom: '20px' }}>
         <h3 style={headingStyle}>
           <IconClock size={20} /> Días y Horarios de Atención
@@ -203,6 +204,8 @@ export function ConfigDisponibilidad() {
           </div>
         </form>
       )}
+
+      {!loading && <CalendarioExcepciones disponibilidadSemanal={disponibilidad} />}
     </div>
   );
 }

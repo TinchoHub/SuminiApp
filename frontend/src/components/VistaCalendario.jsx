@@ -26,6 +26,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
   const { notify } = useToast();
 
   const [turnos, setTurnos] = useState([]);
+  const [excepcionesSemana, setExcepcionesSemana] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -46,6 +47,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
       const res = await getTurnosCalendario({ desde: desdeISO, hasta: hastaISO });
       if (res.ok) {
         setTurnos(res.data || []);
+        setExcepcionesSemana(Array.isArray(res.excepciones) ? res.excepciones : []);
       } else {
         setError('Error al obtener la grilla de turnos.');
       }
@@ -66,6 +68,7 @@ export function VistaCalendario({ puedeConfirmar = false }) {
         if (!active) return;
         if (res.ok) {
           setTurnos(res.data || []);
+          setExcepcionesSemana(Array.isArray(res.excepciones) ? res.excepciones : []);
         } else {
           setError('Error al obtener la grilla de turnos.');
         }
@@ -80,6 +83,14 @@ export function VistaCalendario({ puedeConfirmar = false }) {
       active = false;
     };
   }, [desdeISO, hastaISO]);
+
+  const excepcionesPorFecha = useMemo(() => {
+    const map = {};
+    for (const exc of excepcionesSemana) {
+      map[exc.fecha] = exc;
+    }
+    return map;
+  }, [excepcionesSemana]);
 
   // Turnos organizados por fecha YYYY-MM-DD y ordenados cronológicamente por hora_inicio
   const turnosPorFecha = useMemo(() => {
@@ -197,7 +208,35 @@ export function VistaCalendario({ puedeConfirmar = false }) {
           {weekDays.map((dayPlain) => {
             const dateStr = dayPlain.toString();
             const turnosDelDia = turnosPorFecha[dateStr] || [];
+            const excDia = excepcionesPorFecha[dateStr] || null;
             const hoyFlag = dateStr === hoyISO;
+
+            let excBannerStyle = null;
+            let excBannerLabel = '';
+            if (excDia) {
+              if (excDia.tipo === 'CERRADO') {
+                excBannerLabel = 'Cerrado';
+                excBannerStyle = {
+                  backgroundColor: '#FEF2F2',
+                  color: '#991B1B',
+                  borderBottom: '1px solid #FECACA'
+                };
+              } else if (excDia.tipo === 'HORARIO_ESPECIAL') {
+                excBannerLabel = `Especial ${excDia.hora_inicio?.slice(0, 5)}–${excDia.hora_fin?.slice(0, 5)} hs`;
+                excBannerStyle = {
+                  backgroundColor: '#E8F5F6',
+                  color: '#056572',
+                  borderBottom: '1px solid #C9E7EA'
+                };
+              } else if (excDia.tipo === 'CUPOS_ESPECIALES') {
+                excBannerLabel = `Cupos: ${excDia.cupos_por_hora}/h`;
+                excBannerStyle = {
+                  backgroundColor: '#D5EEF1',
+                  color: '#034B54',
+                  borderBottom: '1px solid #B7E0E4'
+                };
+              }
+            }
 
             return (
               <div
@@ -232,6 +271,35 @@ export function VistaCalendario({ puedeConfirmar = false }) {
                   {hoyFlag && <span style={{ color: '#E8F5F6' }}>●</span>}
                   {formatPlainDateShort(dayPlain)}
                 </div>
+
+                {excDia && excBannerStyle && (
+                  <div
+                    style={{
+                      ...excBannerStyle,
+                      padding: '6px 8px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      textAlign: 'center'
+                    }}
+                    title={excDia.motivo || excBannerLabel}
+                  >
+                    <div>{excBannerLabel}</div>
+                    {excDia.motivo && (
+                      <div
+                        style={{
+                          fontWeight: 500,
+                          fontSize: '11px',
+                          marginTop: '2px',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {excDia.motivo}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div style={{ padding: '8px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {turnosDelDia.length === 0 ? (
