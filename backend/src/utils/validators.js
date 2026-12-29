@@ -153,3 +153,121 @@ export const rolCreateSchema = z.object({
 export const rolPermisosUpdateSchema = z.object({
   modulos: z.array(z.string().trim().min(1))
 });
+
+export const uuidSchema = z.string().uuid('Identificador inválido.');
+
+const horaEnPuntoRegex = /^([01]\d|2[0-3]):00(:00)?$/;
+
+export const EXCEPCION_TIPOS = ['CERRADO', 'HORARIO_ESPECIAL', 'CUPOS_ESPECIALES'];
+
+function validarCoherenciaExcepcion(data, ctx) {
+  if (data.tipo === 'CERRADO') {
+    if (data.hora_inicio || data.hora_fin || data.cupos_por_hora !== null && data.cupos_por_hora !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Una excepción CERRADO no debe incluir horarios ni cupos.'
+      });
+    }
+    return;
+  }
+
+  if (data.tipo === 'HORARIO_ESPECIAL') {
+    if (!data.hora_inicio || !data.hora_fin) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'En HORARIO_ESPECIAL debés indicar hora_inicio y hora_fin en punto (HH:00).'
+      });
+      return;
+    }
+    if (data.hora_inicio.slice(0, 5) >= data.hora_fin.slice(0, 5)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'La hora de inicio debe ser menor a la hora de fin.'
+      });
+    }
+    return;
+  }
+
+  if (data.tipo === 'CUPOS_ESPECIALES') {
+    if (data.hora_inicio || data.hora_fin) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'En CUPOS_ESPECIALES no se definen horarios; usá HORARIO_ESPECIAL si querés cambiar la franja.'
+      });
+    }
+    if (data.cupos_por_hora === null || data.cupos_por_hora === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'En CUPOS_ESPECIALES debés indicar cupos_por_hora (entre 1 y 50).'
+      });
+    }
+  }
+}
+
+const excepcionBaseFields = {
+  tipo: z.enum(EXCEPCION_TIPOS, {
+    errorMap: () => ({
+      message: 'Tipo de excepción inválido (CERRADO, HORARIO_ESPECIAL o CUPOS_ESPECIALES).'
+    })
+  }),
+  hora_inicio: z
+    .string()
+    .regex(horaEnPuntoRegex, 'La hora de inicio debe ser una hora en punto (HH:00).')
+    .optional()
+    .nullable(),
+  hora_fin: z
+    .string()
+    .regex(horaEnPuntoRegex, 'La hora de fin debe ser una hora en punto (HH:00).')
+    .optional()
+    .nullable(),
+  cupos_por_hora: z.coerce
+    .number()
+    .int('Los cupos por hora deben ser un número entero.')
+    .min(1, 'El mínimo es 1 cupo por hora.')
+    .max(50, 'El máximo es 50 cupos por hora.')
+    .optional()
+    .nullable(),
+  motivo: z.string().trim().max(200, 'El motivo no puede superar los 200 caracteres.').optional().nullable()
+};
+
+export const excepcionCreateSchema = z
+  .object({
+    fecha: isoDateSchema.optional(),
+    fecha_desde: isoDateSchema.optional(),
+    fecha_hasta: isoDateSchema.optional(),
+    ...excepcionBaseFields
+  })
+  .superRefine((data, ctx) => {
+    const tieneUnica = Boolean(data.fecha);
+    const tieneRango = Boolean(data.fecha_desde || data.fecha_hasta);
+
+    if (!tieneUnica && !tieneRango) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Debés indicar fecha o un rango fecha_desde / fecha_hasta.'
+      });
+    } else if (tieneRango) {
+      if (!data.fecha_desde || !data.fecha_hasta) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Para cargar por rango debés indicar tanto fecha_desde como fecha_hasta.'
+        });
+      } else if (data.fecha_desde > data.fecha_hasta) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'fecha_desde no puede ser posterior a fecha_hasta.'
+        });
+      }
+    }
+
+    validarCoherenciaExcepcion(data, ctx);
+  });
+
+export const excepcionUpdateSchema = z
+  .object({
+    fecha: isoDateSchema,
+    ...excepcionBaseFields
+  })
+  .superRefine((data, ctx) => {
+    validarCoherenciaExcepcion(data, ctx);
+  });

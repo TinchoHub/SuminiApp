@@ -118,15 +118,17 @@ export function createPortalRouter({ supabase }) {
         throw new AppError('La fecha proporcionada no es válida.', 400);
       }
 
-      const { data: configDia, error: cfgErr } = await supabase
-        .from('configuracion_disponibilidad')
-        .select('*')
-        .eq('dia_semana', numDiaSemana)
+      // 1) Consultar primero si existe excepción puntual para la fecha (prevalece sobre la regla semanal)
+      //    No exponemos el campo motivo al proveedor: solo disponibilidad.
+      const { data: excepcionDia, error: excErr } = await supabase
+        .from('configuracion_excepciones')
+        .select('tipo, hora_inicio, hora_fin, cupos_por_hora')
+        .eq('fecha', fecha)
         .maybeSingle();
 
-      if (cfgErr) throw new AppError(cfgErr.message, 500);
+      if (excErr) throw new AppError(excErr.message, 500);
 
-      if (!configDia || configDia.activo === false) {
+      if (excepcionDia?.tipo === 'CERRADO') {
         return res.json({
           ok: true,
           data: {
@@ -136,6 +138,42 @@ export function createPortalRouter({ supabase }) {
             slots: []
           }
         });
+      }
+
+      const { data: configDia, error: cfgErr } = await supabase
+        .from('configuracion_disponibilidad')
+        .select('*')
+        .eq('dia_semana', numDiaSemana)
+        .maybeSingle();
+
+      if (cfgErr) throw new AppError(cfgErr.message, 500);
+
+      let horaInicioEfectiva;
+      let horaFinEfectiva;
+      let cuposPorHora;
+
+      if (excepcionDia?.tipo === 'HORARIO_ESPECIAL') {
+        horaInicioEfectiva = excepcionDia.hora_inicio;
+        horaFinEfectiva = excepcionDia.hora_fin;
+        cuposPorHora = Number(excepcionDia.cupos_por_hora || configDia?.cupos_por_hora || 1);
+      } else {
+        if (!configDia || configDia.activo === false) {
+          return res.json({
+            ok: true,
+            data: {
+              fecha,
+              dia_activo: false,
+              cupo_diario_completo: false,
+              slots: []
+            }
+          });
+        }
+        horaInicioEfectiva = configDia.hora_inicio;
+        horaFinEfectiva = configDia.hora_fin;
+        cuposPorHora =
+          excepcionDia?.tipo === 'CUPOS_ESPECIALES'
+            ? Number(excepcionDia.cupos_por_hora)
+            : Number(configDia.cupos_por_hora || 1);
       }
 
       let turnosQuery = supabase
@@ -164,12 +202,11 @@ export function createPortalRouter({ supabase }) {
         if (h) conteoPorHora.set(h, (conteoPorHora.get(h) || 0) + 1);
       }
 
-      const cuposPorHora = Number(configDia.cupos_por_hora || 1);
-      const capacidadMaxima = Number(configDia.capacidad_maxima || 0);
+      const capacidadMaxima = Number(configDia?.capacidad_maxima || 0);
       const ocupadosDia = reservasActivas.length;
       const cupoDiarioCompleto = capacidadMaxima > 0 && ocupadosDia >= capacidadMaxima;
 
-      const slots = generateHourlySlots(configDia.hora_inicio, configDia.hora_fin).map((hora) => {
+      const slots = generateHourlySlots(horaInicioEfectiva, horaFinEfectiva).map((hora) => {
         const ocupados = conteoPorHora.get(hora) || 0;
         const disponibles = cupoDiarioCompleto ? 0 : Math.max(0, cuposPorHora - ocupados);
         return {
