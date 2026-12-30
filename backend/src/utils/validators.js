@@ -23,18 +23,20 @@ export const proveedorSchema = z
 
 export const productoCreateSchema = z.object({
   sku: z.string().trim().min(1, 'El SKU es obligatorio.').max(60).optional(),
-  descripcion: z.string().trim().min(1, 'La descripción es obligatoria.').optional(),
-  nombre: z.string().trim().min(1).optional(),
-  unidad_medida: z.string().trim().min(1).max(30).optional()
+  descripcion: z.string().trim().min(1, 'La descripción es obligatoria.').max(250).optional(),
+  nombre: z.string().trim().min(1).max(250).optional(),
+  unidad_medida: z.string().trim().min(1).max(30).optional(),
+  material_antiguo: z.string().trim().max(60).optional().nullable()
 }).refine((data) => Boolean(data.descripcion || data.nombre), {
   message: 'La descripción del producto es obligatoria.'
 });
 
 export const productoUpdateSchema = z.object({
   sku: z.string().trim().min(1).max(60).optional(),
-  descripcion: z.string().trim().min(1).optional(),
-  nombre: z.string().trim().min(1).optional(),
-  unidad_medida: z.string().trim().min(1).max(30).optional()
+  descripcion: z.string().trim().min(1).max(250).optional(),
+  nombre: z.string().trim().min(1).max(250).optional(),
+  unidad_medida: z.string().trim().min(1).max(30).optional(),
+  material_antiguo: z.string().trim().max(60).optional().nullable()
 });
 
 export const ocItemCreateSchema = z.object({

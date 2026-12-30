@@ -30,6 +30,17 @@ function sanitizarOCParaRol(oc, puedeVerToken) {
   return copia;
 }
 
+async function vincularProveedorProductos(supabase, proveedorId, productoIds) {
+  if (!proveedorId || !Array.isArray(productoIds) || productoIds.length === 0) return;
+  const unicos = [...new Set(productoIds.filter(Boolean))];
+  if (unicos.length === 0) return;
+  const filas = unicos.map((producto_id) => ({ proveedor_id: proveedorId, producto_id }));
+  const builder = supabase.from('proveedor_productos');
+  if (typeof builder?.upsert === 'function') {
+    await builder.upsert(filas, { onConflict: 'proveedor_id,producto_id', ignoreDuplicates: true });
+  }
+}
+
 export function createOrdenesRouter({
   supabase,
   autenticarUsuario,
@@ -187,6 +198,13 @@ export function createOrdenesRouter({
         throw new AppError(errItems.message, 400);
       }
 
+      // Crear vínculos proveedor-producto automáticamente al guardar la OC manual
+      await vincularProveedorProductos(
+        supabase,
+        parsed.proveedor_id,
+        parsed.items.map((i) => i.producto_id)
+      );
+
       return res.status(201).json({ ok: true, data: oc });
     })
   );
@@ -202,7 +220,7 @@ export function createOrdenesRouter({
 
       const { data: ocActual, error: errActual } = await supabase
         .from('ordenes_compra')
-        .select('id, estado, orden_compra_items(id, producto_id, cantidad_solicitada, cantidad_recibida)')
+        .select('id, proveedor_id, estado, orden_compra_items(id, producto_id, cantidad_solicitada, cantidad_recibida)')
         .eq('id', id)
         .maybeSingle();
 
@@ -293,6 +311,14 @@ export function createOrdenesRouter({
           const { error: iErr } = await supabase.from('orden_compra_items').insert(inserciones);
           if (iErr) throw new AppError(iErr.message, 400);
         }
+
+        // Crear vínculos proveedor-producto automáticamente al guardar la OC manual
+        const proveedorFinal = parsed.proveedor_id || ocActual.proveedor_id;
+        await vincularProveedorProductos(
+          supabase,
+          proveedorFinal,
+          parsed.items.map((i) => i.producto_id)
+        );
       }
 
       const updateHeader = {};

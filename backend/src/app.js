@@ -104,6 +104,7 @@ export function createApp({
     const apiMax = rateLimitConfig.apiMax ?? 300;
     const portalMax = rateLimitConfig.portalMax ?? 60;
     const agendarTurnoMax = rateLimitConfig.agendarTurnoMax ?? 15;
+    const importarProductosMax = rateLimitConfig.importarProductosMax ?? 10;
 
     const apiLimiter = rateLimit({
       windowMs,
@@ -113,8 +114,21 @@ export function createApp({
       skip: (req) =>
         req.method === 'OPTIONS' ||
         req.path.startsWith('/portal') ||
-        req.path.startsWith('/public'),
+        req.path.startsWith('/public') ||
+        req.path.startsWith('/productos/importar'),
       message: { ok: false, error: 'Demasiadas solicitudes. Intentá nuevamente más tarde.' }
+    });
+
+    const importarProductosLimiter = rateLimit({
+      windowMs,
+      max: importarProductosMax,
+      standardHeaders: true,
+      legacyHeaders: false,
+      skip: (req) => req.method === 'OPTIONS',
+      message: {
+        ok: false,
+        error: 'Demasiados intentos de importación de materiales. Esperá unos minutos antes de reintentar.'
+      }
     });
 
     const portalLimiter = rateLimit({
@@ -144,6 +158,7 @@ export function createApp({
     });
 
     app.use('/api', apiLimiter);
+    app.use('/api/productos/importar', importarProductosLimiter);
     app.use('/api/portal', portalLimiter);
     app.use('/api/public', portalLimiter);
     app.post('/api/portal/agendar-turno', agendarTurnoLimiter);
