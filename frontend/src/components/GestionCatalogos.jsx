@@ -12,8 +12,9 @@ import {
 import { useToast } from './toastContext';
 import { formatNumberAR } from '../utils/format';
 import { normalizarTextoBusqueda } from '../utils/ordenesFilter';
+import { nextProductoSortState, ordenarProductos } from '../utils/productosSort';
 import { ImportarMaterialesSAP } from './ImportarMaterialesSAP';
-import { IconBuilding, IconTag, IconEdit, IconPlus, IconSearch, IconUpload } from './Icon';
+import { IconBuilding, IconTag, IconEdit, IconPlus, IconSearch, IconUpload, IconChevron } from './Icon';
 
 const PROD_PAGE_SIZES = [25, 50, 100];
 const PROV_TABLE_PAGE_SIZE = 25;
@@ -29,10 +30,11 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
   const [error, setError] = useState(null);
   const [filtro, setFiltro] = useState('');
 
-  // Paginación tablas principales
+  // Paginación y ordenamiento de tablas principales
   const [provPage, setProvPage] = useState(1);
   const [prodPage, setProdPage] = useState(1);
   const [prodPageSize, setProdPageSize] = useState(25);
+  const [prodSort, setProdSort] = useState({ field: null, dir: null });
 
   // Estados Formulario Proveedor
   const [editingProv, setEditingProv] = useState(null);
@@ -114,14 +116,35 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
     );
   }, [productos, filtro]);
 
-  const prodTotalPages = Math.max(1, Math.ceil(productosFiltrados.length / prodPageSize));
+  const productosOrdenados = useMemo(
+    () => ordenarProductos(productosFiltrados, prodSort),
+    [productosFiltrados, prodSort]
+  );
+
+  const prodTotalPages = Math.max(1, Math.ceil(productosOrdenados.length / prodPageSize));
   const prodSafePage = Math.min(prodPage, prodTotalPages);
-  const prodRangeStart = productosFiltrados.length === 0 ? 0 : (prodSafePage - 1) * prodPageSize + 1;
-  const prodRangeEnd = Math.min(prodSafePage * prodPageSize, productosFiltrados.length);
+  const prodRangeStart = productosOrdenados.length === 0 ? 0 : (prodSafePage - 1) * prodPageSize + 1;
+  const prodRangeEnd = Math.min(prodSafePage * prodPageSize, productosOrdenados.length);
   const productosPaginados = useMemo(() => {
     const start = (prodSafePage - 1) * prodPageSize;
-    return productosFiltrados.slice(start, start + prodPageSize);
-  }, [productosFiltrados, prodSafePage, prodPageSize]);
+    return productosOrdenados.slice(start, start + prodPageSize);
+  }, [productosOrdenados, prodSafePage, prodPageSize]);
+
+  const handleProdSort = (field) => {
+    setProdSort((prev) => nextProductoSortState(prev, field));
+    setProdPage(1);
+  };
+
+  const getProdAriaSort = (field) => {
+    if (prodSort.field !== field) return 'none';
+    return prodSort.dir === 'asc' ? 'ascending' : 'descending';
+  };
+
+  const getProdSortTitle = (label, field) => {
+    if (prodSort.field !== field) return `Ordenar por ${label} (ascendente)`;
+    if (prodSort.dir === 'asc') return `Ordenar por ${label} (descendente)`;
+    return `Quitar orden de ${label} (volver al orden original)`;
+  };
 
   // Filtro y paginación del selector de productos dentro del formulario de Proveedores
   const pickerProductosFiltrados = useMemo(() => {
@@ -738,11 +761,40 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
               <table style={tableStyle}>
                 <thead>
                   <tr>
-                    <th style={thStyle}>Código / SKU</th>
-                    <th style={thStyle}>Descripción</th>
-                    <th style={thStyle}>Material antiguo</th>
-                    <th style={thStyle}>Unidad</th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
+                    {[
+                      { field: 'sku', label: 'Código / SKU' },
+                      { field: 'descripcion', label: 'Descripción' },
+                      { field: 'material_antiguo', label: 'Material antiguo' }
+                    ].map((col) => {
+                      const isActive = prodSort.field === col.field;
+                      return (
+                        <th
+                          key={col.field}
+                          scope="col"
+                          aria-sort={getProdAriaSort(col.field)}
+                          style={{ ...thStyle, padding: 0 }}
+                        >
+                          <button
+                            type="button"
+                            className="dep-th-sort-btn"
+                            data-active={isActive ? 'true' : 'false'}
+                            onClick={() => handleProdSort(col.field)}
+                            title={getProdSortTitle(col.label, col.field)}
+                          >
+                            <span>{col.label}</span>
+                            <span className="dep-th-sort-icon" aria-hidden="true">
+                              <IconChevron dir={isActive ? prodSort.dir : 'updown'} />
+                            </span>
+                          </button>
+                        </th>
+                      );
+                    })}
+                    <th scope="col" style={thStyle}>
+                      Unidad
+                    </th>
+                    <th scope="col" style={{ ...thStyle, textAlign: 'center' }}>
+                      Acción
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

@@ -1018,6 +1018,48 @@ table.dep-table {
   gap: 4px;
 }
 
+.dep-th-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 14px;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.dep-th-sort-btn:hover {
+  background: var(--thead-hover);
+}
+
+.dep-th-sort-btn:focus-visible {
+  outline: 2px solid var(--thead-ink);
+  outline-offset: -2px;
+  background: var(--thead-hover);
+}
+
+.dep-th-sort-btn[data-active='true'] {
+  background: var(--thead-hover);
+}
+
+.dep-th-sort-icon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.dep-th-sort-btn[data-active='true'] .dep-th-sort-icon {
+  opacity: 1;
+}
+
 .dep-table tbody td {
   padding: 11px 10px;
   font-size: 13px;
