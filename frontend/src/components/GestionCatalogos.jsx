@@ -1,5 +1,5 @@
 // frontend/src/components/GestionCatalogos.jsx
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getProveedores,
   createProveedor,
@@ -14,7 +14,17 @@ import { formatNumberAR } from '../utils/format';
 import { normalizarTextoBusqueda } from '../utils/ordenesFilter';
 import { nextProductoSortState, ordenarProductos } from '../utils/productosSort';
 import { ImportarMaterialesSAP } from './ImportarMaterialesSAP';
-import { IconBuilding, IconTag, IconEdit, IconPlus, IconSearch, IconUpload, IconChevron } from './Icon';
+import {
+  IconBuilding,
+  IconTag,
+  IconEdit,
+  IconPlus,
+  IconSearch,
+  IconUpload,
+  IconChevron,
+  IconAlert,
+  IconRefresh
+} from './Icon';
 
 const PROD_PAGE_SIZES = [25, 50, 100];
 const PROV_TABLE_PAGE_SIZE = 25;
@@ -43,6 +53,10 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
   const [provEmail, setProvEmail] = useState('');
   const [provTelefono, setProvTelefono] = useState('');
   const [provProductos, setProvProductos] = useState([]);
+  const [provProductosIniciales, setProvProductosIniciales] = useState([]);
+  const [loadingProvVinculos, setLoadingProvVinculos] = useState(false);
+  const [provVinculosError, setProvVinculosError] = useState(null);
+  const provEditReqRef = useRef(0);
   const [pickerFiltro, setPickerFiltro] = useState('');
   const [pickerSoloVinculados, setPickerSoloVinculados] = useState(false);
   const [pickerPage, setPickerPage] = useState(1);
@@ -86,6 +100,27 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
   }, []);
 
   const provProductosSet = useMemo(() => new Set(provProductos), [provProductos]);
+  const provProductosInicialesSet = useMemo(
+    () => new Set(provProductosIniciales),
+    [provProductosIniciales]
+  );
+
+  const vinculosDelta = useMemo(() => {
+    if (!editingProv || loadingProvVinculos || provVinculosError) {
+      return { agregar: [], quitar: [] };
+    }
+    const agregar = provProductos.filter((id) => !provProductosInicialesSet.has(id));
+    const quitar = provProductosIniciales.filter((id) => !provProductosSet.has(id));
+    return { agregar, quitar };
+  }, [
+    editingProv,
+    loadingProvVinculos,
+    provVinculosError,
+    provProductos,
+    provProductosIniciales,
+    provProductosInicialesSet,
+    provProductosSet
+  ]);
 
   const proveedoresFiltrados = useMemo(() => {
     const q = normalizarTextoBusqueda(filtro);
@@ -171,41 +206,70 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
   }, [pickerProductosFiltrados, pickerSafePage]);
 
   // Handlers Proveedores
+  const cargarVinculosProveedor = useCallback(async (provId) => {
+    const reqId = ++provEditReqRef.current;
+    setLoadingProvVinculos(true);
+    setProvVinculosError(null);
+
+    try {
+      const res = await getProductosPorProveedor(provId);
+      if (reqId !== provEditReqRef.current) return;
+      if (res.ok && Array.isArray(res.data)) {
+        const ids = res.data.map((prod) => prod.id);
+        setProvProductosIniciales(ids);
+        setProvProductos(ids);
+      } else {
+        setProvVinculosError(
+          res.error ||
+            'No se pudieron cargar los vínculos del proveedor. La edición de vínculos quedó deshabilitada para evitar cambios accidentales.'
+        );
+      }
+    } catch (err) {
+      if (reqId !== provEditReqRef.current) return;
+      setProvVinculosError(
+        err.response?.data?.error ||
+          'No se pudieron cargar los vínculos del proveedor. Podés guardar los datos generales, pero la edición de vínculos quedó deshabilitada.'
+      );
+    } finally {
+      if (reqId === provEditReqRef.current) {
+        setLoadingProvVinculos(false);
+      }
+    }
+  }, []);
+
   const handleEditProvClick = async (p) => {
     setEditingProv(p);
     setProvNombre(p.nombre || p.razon_social || '');
     setProvCuit(p.cuit || '');
     setProvEmail(p.email_contacto || p.email || '');
     setProvTelefono(p.telefono || '');
+    setProvProductos([]);
+    setProvProductosIniciales([]);
     setPickerFiltro('');
     setPickerSoloVinculados(false);
     setPickerPage(1);
 
-    try {
-      const res = await getProductosPorProveedor(p.id);
-      if (res.ok && Array.isArray(res.data)) {
-        setProvProductos(res.data.map((prod) => prod.id));
-      } else {
-        setProvProductos([]);
-      }
-    } catch {
-      setProvProductos([]);
-    }
+    await cargarVinculosProveedor(p.id);
   };
 
   const handleResetProvForm = () => {
+    provEditReqRef.current += 1;
     setEditingProv(null);
     setProvNombre('');
     setProvCuit('');
     setProvEmail('');
     setProvTelefono('');
     setProvProductos([]);
+    setProvProductosIniciales([]);
+    setLoadingProvVinculos(false);
+    setProvVinculosError(null);
     setPickerFiltro('');
     setPickerSoloVinculados(false);
     setPickerPage(1);
   };
 
   const handleToggleProdSelection = (prodId) => {
+    if (editingProv && (loadingProvVinculos || provVinculosError)) return;
     setProvProductos((prev) =>
       prev.includes(prodId) ? prev.filter((id) => id !== prodId) : [...prev, prodId]
     );
@@ -214,21 +278,32 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
   const handleSaveProveedor = async (e) => {
     e.preventDefault();
     try {
-      const payload = {
+      const basePayload = {
         nombre: provNombre.trim(),
         razon_social: provNombre.trim(),
         cuit: provCuit.trim() || null,
         email_contacto: provEmail.trim(),
         email: provEmail.trim(),
-        telefono: provTelefono.trim() || null,
-        producto_ids: provProductos
+        telefono: provTelefono.trim() || null
       };
 
       if (editingProv) {
-        await updateProveedor(editingProv.id, payload);
+        const updatePayload = { ...basePayload };
+        if (!loadingProvVinculos && !provVinculosError) {
+          if (vinculosDelta.agregar.length > 0) {
+            updatePayload.vinculos_agregar = vinculosDelta.agregar;
+          }
+          if (vinculosDelta.quitar.length > 0) {
+            updatePayload.vinculos_quitar = vinculosDelta.quitar;
+          }
+        }
+        await updateProveedor(editingProv.id, updatePayload);
         notify('Proveedor actualizado con éxito.', { type: 'success' });
       } else {
-        await createProveedor(payload);
+        await createProveedor({
+          ...basePayload,
+          producto_ids: provProductos
+        });
         notify('Proveedor creado con éxito.', { type: 'success' });
       }
       handleResetProvForm();
@@ -435,120 +510,164 @@ export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false 
             <div style={fieldStyle}>
               <div style={pickerHeaderStyle}>
                 <label style={{ ...labelStyle, marginBottom: 0 }}>
-                  Productos habituales ({formatNumberAR(provProductos.length)} vinculados)
+                  Productos habituales{' '}
+                  {editingProv && loadingProvVinculos
+                    ? '(cargando...)'
+                    : editingProv && provVinculosError
+                      ? '(edición deshabilitada)'
+                      : `(${formatNumberAR(provProductos.length)} vinculados)`}
                 </label>
-                <div style={{ display: 'flex', gap: '4px' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPickerSoloVinculados(false);
-                      setPickerPage(1);
-                    }}
-                    style={!pickerSoloVinculados ? pickerPillActiveStyle : pickerPillStyle}
-                  >
-                    Todos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPickerSoloVinculados(true);
-                      setPickerPage(1);
-                    }}
-                    style={pickerSoloVinculados ? pickerPillActiveStyle : pickerPillStyle}
-                  >
-                    Vinculados ({formatNumberAR(provProductos.length)})
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ position: 'relative', marginBottom: '8px' }}>
-                <span style={pickerSearchIconStyle}>
-                  <IconSearch size={14} />
-                </span>
-                <input
-                  type="text"
-                  value={pickerFiltro}
-                  onChange={(e) => {
-                    setPickerFiltro(e.target.value);
-                    setPickerPage(1);
-                  }}
-                  placeholder="Buscar código, descripción o mat. antiguo..."
-                  aria-label="Filtrar productos del proveedor"
-                  style={{ ...inputStyle, paddingLeft: '30px', fontSize: '13.5px', padding: '7px 10px 7px 30px' }}
-                />
-              </div>
-
-              <div style={checkListStyle}>
-                {productos.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--soft)' }}>
-                    No hay productos cargados en el catálogo.
-                  </p>
-                ) : pickerProductosPaginados.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--soft)' }}>
-                    {pickerSoloVinculados
-                      ? 'Este proveedor aún no tiene productos vinculados coincidentes.'
-                      : 'Sin materiales coincidentes con la búsqueda.'}
-                  </p>
-                ) : (
-                  pickerProductosPaginados.map((prod) => (
-                    <label key={prod.id} style={checkItemStyle}>
-                      <input
-                        type="checkbox"
-                        checked={provProductosSet.has(prod.id)}
-                        onChange={() => handleToggleProdSelection(prod.id)}
-                        style={{ accentColor: 'var(--calypso)', flexShrink: 0 }}
-                      />
-                      <span style={{ lineHeight: 1.3 }}>
-                        <strong style={{ color: 'var(--calypso-d)', fontVariantNumeric: 'tabular-nums' }}>
-                          {prod.sku}
-                        </strong>{' '}
-                        — {prod.descripcion}
-                        {prod.material_antiguo ? (
-                          <span style={{ color: 'var(--soft)', fontSize: '12px' }}>
-                            {' '}
-                            (Ant: {prod.material_antiguo})
-                          </span>
-                        ) : null}
-                      </span>
-                    </label>
-                  ))
+                {!(editingProv && (loadingProvVinculos || provVinculosError)) && (
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerSoloVinculados(false);
+                        setPickerPage(1);
+                      }}
+                      style={!pickerSoloVinculados ? pickerPillActiveStyle : pickerPillStyle}
+                    >
+                      Todos
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerSoloVinculados(true);
+                        setPickerPage(1);
+                      }}
+                      style={pickerSoloVinculados ? pickerPillActiveStyle : pickerPillStyle}
+                    >
+                      Vinculados ({formatNumberAR(provProductos.length)})
+                    </button>
+                  </div>
                 )}
               </div>
 
-              {pickerProductosFiltrados.length > PROV_PICKER_PAGE_SIZE && (
-                <div style={miniPaginationStyle}>
-                  <span style={{ fontSize: '12px', color: 'var(--soft)' }}>
-                    Pág. <strong>{formatNumberAR(pickerSafePage)}</strong> /{' '}
-                    <strong>{formatNumberAR(pickerTotalPages)}</strong> (
-                    {formatNumberAR(pickerProductosFiltrados.length)})
-                  </span>
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setPickerPage((p) => Math.max(1, p - 1))}
-                      disabled={pickerSafePage <= 1}
-                      style={{
-                        ...miniPageBtnStyle,
-                        opacity: pickerSafePage <= 1 ? 0.5 : 1,
-                        cursor: pickerSafePage <= 1 ? 'not-allowed' : 'pointer'
-                      }}
-                    >
-                      Anterior
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPickerPage((p) => Math.min(pickerTotalPages, p + 1))}
-                      disabled={pickerSafePage >= pickerTotalPages}
-                      style={{
-                        ...miniPageBtnStyle,
-                        opacity: pickerSafePage >= pickerTotalPages ? 0.5 : 1,
-                        cursor: pickerSafePage >= pickerTotalPages ? 'not-allowed' : 'pointer'
-                      }}
-                    >
-                      Siguiente
-                    </button>
+              {editingProv && provVinculosError ? (
+                <div style={vinculosErrorBoxStyle} role="alert">
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                    <IconAlert size={16} style={{ marginTop: '2px' }} />
+                    <div style={{ flex: 1 }}>
+                      <p style={{ margin: 0, fontSize: '13px', lineHeight: 1.4 }}>
+                        {provVinculosError}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => cargarVinculosProveedor(editingProv.id)}
+                        style={{ ...miniPageBtnStyle, marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                      >
+                        <IconRefresh size={13} /> Reintentar carga de vínculos
+                      </button>
+                    </div>
                   </div>
                 </div>
+              ) : editingProv && loadingProvVinculos ? (
+                <div style={checkListStyle}>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--soft)' }}>
+                    Cargando productos vinculados del proveedor...
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {editingProv && (vinculosDelta.agregar.length > 0 || vinculosDelta.quitar.length > 0) && (
+                    <p style={{ margin: '0 0 6px', fontSize: '12.5px', color: 'var(--calypso-d)', fontWeight: 600 }}>
+                      Cambios pendientes en vínculos:{' '}
+                      {vinculosDelta.agregar.length > 0 ? `+${formatNumberAR(vinculosDelta.agregar.length)} a agregar` : ''}
+                      {vinculosDelta.agregar.length > 0 && vinculosDelta.quitar.length > 0 ? ' · ' : ''}
+                      {vinculosDelta.quitar.length > 0 ? `-${formatNumberAR(vinculosDelta.quitar.length)} a quitar` : ''}
+                    </p>
+                  )}
+
+                  <div style={{ position: 'relative', marginBottom: '8px' }}>
+                    <span style={pickerSearchIconStyle}>
+                      <IconSearch size={14} />
+                    </span>
+                    <input
+                      type="text"
+                      value={pickerFiltro}
+                      onChange={(e) => {
+                        setPickerFiltro(e.target.value);
+                        setPickerPage(1);
+                      }}
+                      placeholder="Buscar código, descripción o mat. antiguo..."
+                      aria-label="Filtrar productos del proveedor"
+                      style={{ ...inputStyle, paddingLeft: '30px', fontSize: '13.5px', padding: '7px 10px 7px 30px' }}
+                    />
+                  </div>
+
+                  <div style={checkListStyle}>
+                    {productos.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '13px', color: 'var(--soft)' }}>
+                        No hay productos cargados en el catálogo.
+                      </p>
+                    ) : pickerProductosPaginados.length === 0 ? (
+                      <p style={{ margin: 0, fontSize: '13px', color: 'var(--soft)' }}>
+                        {pickerSoloVinculados
+                          ? 'Este proveedor aún no tiene productos vinculados coincidentes.'
+                          : 'Sin materiales coincidentes con la búsqueda.'}
+                      </p>
+                    ) : (
+                      pickerProductosPaginados.map((prod) => (
+                        <label key={prod.id} style={checkItemStyle}>
+                          <input
+                            type="checkbox"
+                            checked={provProductosSet.has(prod.id)}
+                            onChange={() => handleToggleProdSelection(prod.id)}
+                            style={{ accentColor: 'var(--calypso)', flexShrink: 0 }}
+                          />
+                          <span style={{ lineHeight: 1.3 }}>
+                            <strong style={{ color: 'var(--calypso-d)', fontVariantNumeric: 'tabular-nums' }}>
+                              {prod.sku}
+                            </strong>{' '}
+                            — {prod.descripcion}
+                            {prod.material_antiguo ? (
+                              <span style={{ color: 'var(--soft)', fontSize: '12px' }}>
+                                {' '}
+                                (Ant: {prod.material_antiguo})
+                              </span>
+                            ) : null}
+                          </span>
+                        </label>
+                      ))
+                    )}
+                  </div>
+
+                  {pickerProductosFiltrados.length > PROV_PICKER_PAGE_SIZE && (
+                    <div style={miniPaginationStyle}>
+                      <span style={{ fontSize: '12px', color: 'var(--soft)' }}>
+                        Pág. <strong>{formatNumberAR(pickerSafePage)}</strong> /{' '}
+                        <strong>{formatNumberAR(pickerTotalPages)}</strong> (
+                        {formatNumberAR(pickerProductosFiltrados.length)})
+                      </span>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button
+                          type="button"
+                          onClick={() => setPickerPage((p) => Math.max(1, p - 1))}
+                          disabled={pickerSafePage <= 1}
+                          style={{
+                            ...miniPageBtnStyle,
+                            opacity: pickerSafePage <= 1 ? 0.5 : 1,
+                            cursor: pickerSafePage <= 1 ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          Anterior
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPickerPage((p) => Math.min(pickerTotalPages, p + 1))}
+                          disabled={pickerSafePage >= pickerTotalPages}
+                          style={{
+                            ...miniPageBtnStyle,
+                            opacity: pickerSafePage >= pickerTotalPages ? 0.5 : 1,
+                            cursor: pickerSafePage >= pickerTotalPages ? 'not-allowed' : 'pointer'
+                          }}
+                        >
+                          Siguiente
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
 
               <p style={{ margin: '6px 0 0', fontSize: '12px', color: 'var(--soft)' }}>
@@ -1039,6 +1158,13 @@ const checkListStyle = {
   borderRadius: '8px',
   padding: '10px',
   backgroundColor: 'var(--bg-surface-alt)'
+};
+const vinculosErrorBoxStyle = {
+  border: '1px solid var(--danger-border)',
+  borderRadius: '8px',
+  padding: '12px',
+  backgroundColor: 'var(--danger-tint)',
+  color: 'var(--danger)'
 };
 const checkItemStyle = {
   display: 'flex',

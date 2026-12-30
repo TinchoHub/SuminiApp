@@ -21,6 +21,31 @@ export const proveedorSchema = z
     message: 'El nombre o razón social es obligatorio.'
   });
 
+export const proveedorUpdateSchema = z
+  .object({
+    nombre: z.string().trim().min(1).optional(),
+    razon_social: z.string().trim().min(1).optional(),
+    cuit: z.string().trim().max(30).optional().nullable(),
+    email: z.string().trim().email('Email inválido.').optional().nullable().or(z.literal('')),
+    email_contacto: z.string().trim().email('Email inválido.').optional().nullable().or(z.literal('')),
+    telefono: z.string().trim().max(40).optional().nullable(),
+    vinculos_agregar: z.array(z.string().uuid('ID de producto inválido en vinculos_agregar.')).optional(),
+    vinculos_quitar: z.array(z.string().uuid('ID de producto inválido en vinculos_quitar.')).optional()
+  })
+  .refine((data) => Boolean(data.nombre || data.razon_social), {
+    message: 'El nombre o razón social es obligatorio.'
+  })
+  .refine(
+    (data) => {
+      if (!data.vinculos_agregar?.length || !data.vinculos_quitar?.length) return true;
+      const quitarSet = new Set(data.vinculos_quitar);
+      return !data.vinculos_agregar.some((id) => quitarSet.has(id));
+    },
+    {
+      message: 'Un mismo producto no puede figurar en vinculos_agregar y vinculos_quitar al mismo tiempo.'
+    }
+  );
+
 export const productoCreateSchema = z.object({
   sku: z.string().trim().min(1, 'El SKU es obligatorio.').max(60).optional(),
   descripcion: z.string().trim().min(1, 'La descripción es obligatoria.').max(250).optional(),
