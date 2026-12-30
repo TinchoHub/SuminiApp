@@ -10,6 +10,8 @@ import {
 
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
 const SKU_QUERY_BATCH_SIZE = 500;
+export const PRODUCTOS_PAGE_SIZE = 1000;
+export const MAX_PRODUCTOS_FETCH = 25000;
 const PREVIEW_SAMPLE_LIMIT = 50;
 const ERROR_LIST_LIMIT = 100;
 
@@ -93,21 +95,48 @@ async function fetchProductosPorSkus(supabase, skus) {
   return bySku;
 }
 
+export async function fetchTodosLosProductos(supabase) {
+  const todos = [];
+  let offset = 0;
+
+  while (offset < MAX_PRODUCTOS_FETCH) {
+    const to = Math.min(offset + PRODUCTOS_PAGE_SIZE - 1, MAX_PRODUCTOS_FETCH - 1);
+    const expectedSize = to - offset + 1;
+
+    const { data, error } = await supabase
+      .from('productos')
+      .select('*')
+      .order('sku', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, to);
+
+    if (error) {
+      throw new AppError(error.message || 'Error al obtener productos.', 500);
+    }
+
+    const batch = Array.isArray(data) ? data : [];
+    todos.push(...batch);
+
+    if (batch.length === 0 || batch.length < expectedSize) {
+      break;
+    }
+
+    offset += batch.length;
+  }
+
+  return todos;
+}
+
 export function createProductosRouter({ supabase, autenticarUsuario, verificarPermiso }) {
   const router = Router();
 
-  // GET: Listar productos
+  // GET: Listar todo el maestro de productos por rangos (evita el tope de 1.000 filas de PostgREST)
   router.get(
     '/',
     autenticarUsuario,
     asyncHandler(async (_req, res) => {
-      const { data, error } = await supabase
-        .from('productos')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) throw new AppError(error.message || 'Error al obtener productos.', 500);
-      return res.json({ ok: true, data: data || [] });
+      const data = await fetchTodosLosProductos(supabase);
+      return res.json({ ok: true, data });
     })
   );
 
