@@ -1,5 +1,5 @@
 // frontend/src/components/GestionCatalogos.jsx
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   getProveedores,
   createProveedor,
@@ -11,17 +11,28 @@ import {
 } from '../services/api';
 import { useToast } from './toastContext';
 import { formatNumberAR } from '../utils/format';
-import { IconBuilding, IconTag, IconEdit, IconPlus, IconSearch } from './Icon';
+import { normalizarTextoBusqueda } from '../utils/ordenesFilter';
+import { ImportarMaterialesSAP } from './ImportarMaterialesSAP';
+import { IconBuilding, IconTag, IconEdit, IconPlus, IconSearch, IconUpload } from './Icon';
 
-export function GestionCatalogos() {
+const PROD_PAGE_SIZES = [25, 50, 100];
+const PROV_TABLE_PAGE_SIZE = 25;
+const PROV_PICKER_PAGE_SIZE = 15;
+
+export function GestionCatalogos({ puedeGestionar = true, puedeImportar = false }) {
   const { notify } = useToast();
-  const [subTab, setSubTab] = useState('PROVEEDORES'); // 'PROVEEDORES' | 'PRODUCTOS'
+  const [subTab, setSubTab] = useState(puedeGestionar ? 'PROVEEDORES' : 'IMPORTAR'); // 'PROVEEDORES' | 'PRODUCTOS' | 'IMPORTAR'
 
   const [proveedores, setProveedores] = useState([]);
   const [productos, setProductos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filtro, setFiltro] = useState('');
+
+  // Paginación tablas principales
+  const [provPage, setProvPage] = useState(1);
+  const [prodPage, setProdPage] = useState(1);
+  const [prodPageSize, setProdPageSize] = useState(25);
 
   // Estados Formulario Proveedor
   const [editingProv, setEditingProv] = useState(null);
@@ -30,14 +41,18 @@ export function GestionCatalogos() {
   const [provEmail, setProvEmail] = useState('');
   const [provTelefono, setProvTelefono] = useState('');
   const [provProductos, setProvProductos] = useState([]);
+  const [pickerFiltro, setPickerFiltro] = useState('');
+  const [pickerSoloVinculados, setPickerSoloVinculados] = useState(false);
+  const [pickerPage, setPickerPage] = useState(1);
 
   // Estados Formulario Producto
   const [editingProd, setEditingProd] = useState(null);
   const [prodSku, setProdSku] = useState('');
   const [prodDescripcion, setProdDescripcion] = useState('');
+  const [prodMaterialAntiguo, setProdMaterialAntiguo] = useState('');
   const [prodUnidad, setProdUnidad] = useState('UNIDAD');
 
-  const reloadData = async () => {
+  const reloadData = useCallback(async () => {
     setError(null);
     try {
       const [resProv, resProd] = await Promise.all([getProveedores(), getProductos()]);
@@ -46,7 +61,7 @@ export function GestionCatalogos() {
     } catch {
       setError('Error al cargar datos del catálogo.');
     }
-  };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -68,26 +83,69 @@ export function GestionCatalogos() {
     };
   }, []);
 
+  const provProductosSet = useMemo(() => new Set(provProductos), [provProductos]);
+
   const proveedoresFiltrados = useMemo(() => {
-    const q = filtro.trim().toLowerCase();
+    const q = normalizarTextoBusqueda(filtro);
     if (!q) return proveedores;
     return proveedores.filter(
       (p) =>
-        (p.nombre || p.razon_social || '').toLowerCase().includes(q) ||
-        (p.cuit || '').toLowerCase().includes(q) ||
-        (p.email_contacto || p.email || '').toLowerCase().includes(q)
+        normalizarTextoBusqueda(p.nombre || p.razon_social).includes(q) ||
+        normalizarTextoBusqueda(p.cuit).includes(q) ||
+        normalizarTextoBusqueda(p.email_contacto || p.email).includes(q)
     );
   }, [proveedores, filtro]);
 
+  const provTotalPages = Math.max(1, Math.ceil(proveedoresFiltrados.length / PROV_TABLE_PAGE_SIZE));
+  const provSafePage = Math.min(provPage, provTotalPages);
+  const proveedoresPaginados = useMemo(() => {
+    const start = (provSafePage - 1) * PROV_TABLE_PAGE_SIZE;
+    return proveedoresFiltrados.slice(start, start + PROV_TABLE_PAGE_SIZE);
+  }, [proveedoresFiltrados, provSafePage]);
+
   const productosFiltrados = useMemo(() => {
-    const q = filtro.trim().toLowerCase();
+    const q = normalizarTextoBusqueda(filtro);
     if (!q) return productos;
     return productos.filter(
       (p) =>
-        (p.sku || '').toLowerCase().includes(q) ||
-        (p.descripcion || '').toLowerCase().includes(q)
+        normalizarTextoBusqueda(p.sku).includes(q) ||
+        normalizarTextoBusqueda(p.descripcion).includes(q) ||
+        normalizarTextoBusqueda(p.material_antiguo).includes(q)
     );
   }, [productos, filtro]);
+
+  const prodTotalPages = Math.max(1, Math.ceil(productosFiltrados.length / prodPageSize));
+  const prodSafePage = Math.min(prodPage, prodTotalPages);
+  const prodRangeStart = productosFiltrados.length === 0 ? 0 : (prodSafePage - 1) * prodPageSize + 1;
+  const prodRangeEnd = Math.min(prodSafePage * prodPageSize, productosFiltrados.length);
+  const productosPaginados = useMemo(() => {
+    const start = (prodSafePage - 1) * prodPageSize;
+    return productosFiltrados.slice(start, start + prodPageSize);
+  }, [productosFiltrados, prodSafePage, prodPageSize]);
+
+  // Filtro y paginación del selector de productos dentro del formulario de Proveedores
+  const pickerProductosFiltrados = useMemo(() => {
+    const q = normalizarTextoBusqueda(pickerFiltro);
+    return productos.filter((prod) => {
+      if (pickerSoloVinculados && !provProductosSet.has(prod.id)) return false;
+      if (!q) return true;
+      return (
+        normalizarTextoBusqueda(prod.sku).includes(q) ||
+        normalizarTextoBusqueda(prod.descripcion).includes(q) ||
+        normalizarTextoBusqueda(prod.material_antiguo).includes(q)
+      );
+    });
+  }, [productos, pickerFiltro, pickerSoloVinculados, provProductosSet]);
+
+  const pickerTotalPages = Math.max(
+    1,
+    Math.ceil(pickerProductosFiltrados.length / PROV_PICKER_PAGE_SIZE)
+  );
+  const pickerSafePage = Math.min(pickerPage, pickerTotalPages);
+  const pickerProductosPaginados = useMemo(() => {
+    const start = (pickerSafePage - 1) * PROV_PICKER_PAGE_SIZE;
+    return pickerProductosFiltrados.slice(start, start + PROV_PICKER_PAGE_SIZE);
+  }, [pickerProductosFiltrados, pickerSafePage]);
 
   // Handlers Proveedores
   const handleEditProvClick = async (p) => {
@@ -96,6 +154,9 @@ export function GestionCatalogos() {
     setProvCuit(p.cuit || '');
     setProvEmail(p.email_contacto || p.email || '');
     setProvTelefono(p.telefono || '');
+    setPickerFiltro('');
+    setPickerSoloVinculados(false);
+    setPickerPage(1);
 
     try {
       const res = await getProductosPorProveedor(p.id);
@@ -116,6 +177,9 @@ export function GestionCatalogos() {
     setProvEmail('');
     setProvTelefono('');
     setProvProductos([]);
+    setPickerFiltro('');
+    setPickerSoloVinculados(false);
+    setPickerPage(1);
   };
 
   const handleToggleProdSelection = (prodId) => {
@@ -156,6 +220,7 @@ export function GestionCatalogos() {
     setEditingProd(p);
     setProdSku(p.sku || '');
     setProdDescripcion(p.descripcion || '');
+    setProdMaterialAntiguo(p.material_antiguo || '');
     setProdUnidad(p.unidad_medida || 'UNIDAD');
   };
 
@@ -163,6 +228,7 @@ export function GestionCatalogos() {
     setEditingProd(null);
     setProdSku('');
     setProdDescripcion('');
+    setProdMaterialAntiguo('');
     setProdUnidad('UNIDAD');
   };
 
@@ -172,6 +238,7 @@ export function GestionCatalogos() {
       const payload = {
         sku: prodSku.trim(),
         descripcion: prodDescripcion.trim(),
+        material_antiguo: prodMaterialAntiguo.trim() || null,
         unidad_medida: prodUnidad
       };
       if (editingProd) {
@@ -193,54 +260,95 @@ export function GestionCatalogos() {
       {/* Sub-Pestañas y búsqueda */}
       <div style={topBarStyle}>
         <div style={subTabsStyle}>
-          <button
-            type="button"
-            onClick={() => {
-              setSubTab('PROVEEDORES');
-              setFiltro('');
-            }}
-            style={subTab === 'PROVEEDORES' ? subTabActiveStyle : subTabStyle}
-          >
-            <IconBuilding size={16} /> Proveedores{' '}
-            <span style={countBadge(subTab === 'PROVEEDORES')}>
-              {formatNumberAR(proveedores.length)}
-            </span>
-          </button>
+          {puedeGestionar && (
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('PROVEEDORES');
+                setFiltro('');
+                setProvPage(1);
+              }}
+              style={subTab === 'PROVEEDORES' ? subTabActiveStyle : subTabStyle}
+            >
+              <IconBuilding size={16} /> Proveedores{' '}
+              <span style={countBadge(subTab === 'PROVEEDORES')}>
+                {formatNumberAR(proveedores.length)}
+              </span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => {
-              setSubTab('PRODUCTOS');
-              setFiltro('');
-            }}
-            style={subTab === 'PRODUCTOS' ? subTabActiveStyle : subTabStyle}
-          >
-            <IconTag size={16} /> Productos / SKUs{' '}
-            <span style={countBadge(subTab === 'PRODUCTOS')}>
-              {formatNumberAR(productos.length)}
-            </span>
-          </button>
+          {puedeGestionar && (
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('PRODUCTOS');
+                setFiltro('');
+                setProdPage(1);
+              }}
+              style={subTab === 'PRODUCTOS' ? subTabActiveStyle : subTabStyle}
+            >
+              <IconTag size={16} /> Productos / SKUs{' '}
+              <span style={countBadge(subTab === 'PRODUCTOS')}>
+                {formatNumberAR(productos.length)}
+              </span>
+            </button>
+          )}
+
+          {puedeImportar && (
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('IMPORTAR');
+                setFiltro('');
+              }}
+              style={subTab === 'IMPORTAR' ? subTabActiveStyle : subTabStyle}
+            >
+              <IconUpload size={16} /> Importar SAP
+            </button>
+          )}
         </div>
 
-        <div className="dep-search" style={{ maxWidth: '320px' }}>
-          <IconSearch />
-          <input
-            type="text"
-            placeholder={
-              subTab === 'PROVEEDORES'
-                ? 'Filtrar proveedor, CUIT o email...'
-                : 'Filtrar por SKU o descripción...'
-            }
-            value={filtro}
-            onChange={(e) => setFiltro(e.target.value)}
-          />
-        </div>
+        {subTab !== 'IMPORTAR' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div className="dep-search" style={{ minWidth: '250px', maxWidth: '340px' }}>
+              <IconSearch />
+              <input
+                type="text"
+                placeholder={
+                  subTab === 'PROVEEDORES'
+                    ? 'Filtrar proveedor, CUIT o email...'
+                    : 'Filtrar por SKU, descripción o mat. antiguo...'
+                }
+                value={filtro}
+                onChange={(e) => {
+                  setFiltro(e.target.value);
+                  setProvPage(1);
+                  setProdPage(1);
+                }}
+              />
+            </div>
+
+            {subTab === 'PRODUCTOS' && puedeImportar && (
+              <button
+                type="button"
+                className="dep-btn dep-btn-primary"
+                onClick={() => setSubTab('IMPORTAR')}
+              >
+                <IconUpload size={15} /> Importar desde SAP
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {loading && <p style={{ color: 'var(--soft)', fontSize: '14px' }}>Cargando catálogo...</p>}
       {error && <div className="dep-alert">{error}</div>}
 
-      {!loading && subTab === 'PROVEEDORES' && (
+      {!loading && subTab === 'IMPORTAR' && puedeImportar && (
+        <ImportarMaterialesSAP onImportSuccess={reloadData} />
+      )}
+
+      {!loading && subTab === 'PROVEEDORES' && puedeGestionar && (
         <div className="dep-split-catalog">
           <form onSubmit={handleSaveProveedor} style={cardStyle}>
             <h3 style={formTitleStyle}>
@@ -302,28 +410,127 @@ export function GestionCatalogos() {
             </div>
 
             <div style={fieldStyle}>
-              <label style={labelStyle}>Productos / Insumos que Provee</label>
+              <div style={pickerHeaderStyle}>
+                <label style={{ ...labelStyle, marginBottom: 0 }}>
+                  Productos habituales ({formatNumberAR(provProductos.length)} vinculados)
+                </label>
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickerSoloVinculados(false);
+                      setPickerPage(1);
+                    }}
+                    style={!pickerSoloVinculados ? pickerPillActiveStyle : pickerPillStyle}
+                  >
+                    Todos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickerSoloVinculados(true);
+                      setPickerPage(1);
+                    }}
+                    style={pickerSoloVinculados ? pickerPillActiveStyle : pickerPillStyle}
+                  >
+                    Vinculados ({formatNumberAR(provProductos.length)})
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ position: 'relative', marginBottom: '8px' }}>
+                <span style={pickerSearchIconStyle}>
+                  <IconSearch size={14} />
+                </span>
+                <input
+                  type="text"
+                  value={pickerFiltro}
+                  onChange={(e) => {
+                    setPickerFiltro(e.target.value);
+                    setPickerPage(1);
+                  }}
+                  placeholder="Buscar código, descripción o mat. antiguo..."
+                  aria-label="Filtrar productos del proveedor"
+                  style={{ ...inputStyle, paddingLeft: '30px', fontSize: '13.5px', padding: '7px 10px 7px 30px' }}
+                />
+              </div>
+
               <div style={checkListStyle}>
                 {productos.length === 0 ? (
-                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--soft)' }}>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--soft)' }}>
                     No hay productos cargados en el catálogo.
                   </p>
+                ) : pickerProductosPaginados.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--soft)' }}>
+                    {pickerSoloVinculados
+                      ? 'Este proveedor aún no tiene productos vinculados coincidentes.'
+                      : 'Sin materiales coincidentes con la búsqueda.'}
+                  </p>
                 ) : (
-                  productos.map((prod) => (
+                  pickerProductosPaginados.map((prod) => (
                     <label key={prod.id} style={checkItemStyle}>
                       <input
                         type="checkbox"
-                        checked={provProductos.includes(prod.id)}
+                        checked={provProductosSet.has(prod.id)}
                         onChange={() => handleToggleProdSelection(prod.id)}
-                        style={{ accentColor: 'var(--calypso)' }}
+                        style={{ accentColor: 'var(--calypso)', flexShrink: 0 }}
                       />
-                      <span>
-                        <strong style={{ color: 'var(--calypso-d)' }}>{prod.sku}</strong> — {prod.descripcion}
+                      <span style={{ lineHeight: 1.3 }}>
+                        <strong style={{ color: 'var(--calypso-d)', fontVariantNumeric: 'tabular-nums' }}>
+                          {prod.sku}
+                        </strong>{' '}
+                        — {prod.descripcion}
+                        {prod.material_antiguo ? (
+                          <span style={{ color: 'var(--soft)', fontSize: '12px' }}>
+                            {' '}
+                            (Ant: {prod.material_antiguo})
+                          </span>
+                        ) : null}
                       </span>
                     </label>
                   ))
                 )}
               </div>
+
+              {pickerProductosFiltrados.length > PROV_PICKER_PAGE_SIZE && (
+                <div style={miniPaginationStyle}>
+                  <span style={{ fontSize: '12px', color: 'var(--soft)' }}>
+                    Pág. <strong>{formatNumberAR(pickerSafePage)}</strong> /{' '}
+                    <strong>{formatNumberAR(pickerTotalPages)}</strong> (
+                    {formatNumberAR(pickerProductosFiltrados.length)})
+                  </span>
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setPickerPage((p) => Math.max(1, p - 1))}
+                      disabled={pickerSafePage <= 1}
+                      style={{
+                        ...miniPageBtnStyle,
+                        opacity: pickerSafePage <= 1 ? 0.5 : 1,
+                        cursor: pickerSafePage <= 1 ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      Anterior
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPickerPage((p) => Math.min(pickerTotalPages, p + 1))}
+                      disabled={pickerSafePage >= pickerTotalPages}
+                      style={{
+                        ...miniPageBtnStyle,
+                        opacity: pickerSafePage >= pickerTotalPages ? 0.5 : 1,
+                        cursor: pickerSafePage >= pickerTotalPages ? 'not-allowed' : 'pointer'
+                      }}
+                    >
+                      Siguiente
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <p style={{ margin: '6px 0 0', fontSize: '12px', color: 'var(--soft)' }}>
+                También se vinculan automáticamente al guardar una Orden de Compra manual.
+              </p>
             </div>
 
             <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
@@ -338,72 +545,102 @@ export function GestionCatalogos() {
             </div>
           </form>
 
-          <div style={tableContainerStyle}>
-            <table style={tableStyle}>
-              <thead>
-                <tr>
-                  <th style={thStyle}>Nombre</th>
-                  <th style={thStyle}>CUIT</th>
-                  <th style={thStyle}>Email</th>
-                  <th style={thStyle}>Teléfono</th>
-                  <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                {proveedoresFiltrados.length === 0 ? (
+          <div>
+            <div style={tableContainerStyle}>
+              <table style={tableStyle}>
+                <thead>
                   <tr>
-                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: 'var(--soft)' }}>
-                      Sin proveedores coincidentes.
-                    </td>
+                    <th style={thStyle}>Nombre</th>
+                    <th style={thStyle}>CUIT</th>
+                    <th style={thStyle}>Email</th>
+                    <th style={thStyle}>Teléfono</th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
                   </tr>
-                ) : (
-                  proveedoresFiltrados.map((p, idx) => (
-                    <tr
-                      key={p.id}
-                      style={{
-                        ...trStyle,
-                        backgroundColor: idx % 2 === 1 ? 'var(--bg-surface-alt)' : 'var(--bg-surface)'
-                      }}
-                    >
-                      <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--ink)' }}>
-                        {p.nombre || p.razon_social}
-                      </td>
-                      <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
-                        {p.cuit || '—'}
-                      </td>
-                      <td style={tdStyle}>{p.email_contacto || p.email}</td>
-                      <td style={tdStyle}>{p.telefono || '—'}</td>
-                      <td style={{ ...tdStyle, textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          onClick={() => handleEditProvClick(p)}
-                          style={btnSmallStyle}
-                          title="Editar"
-                          aria-label={`Editar ${p.nombre || p.razon_social}`}
-                        >
-                          <IconEdit size={15} />
-                        </button>
+                </thead>
+                <tbody>
+                  {proveedoresPaginados.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: 'var(--soft)' }}>
+                        Sin proveedores coincidentes.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    proveedoresPaginados.map((p, idx) => (
+                      <tr
+                        key={p.id}
+                        style={{
+                          ...trStyle,
+                          backgroundColor: idx % 2 === 1 ? 'var(--bg-surface-alt)' : 'var(--bg-surface)'
+                        }}
+                      >
+                        <td style={{ ...tdStyle, fontWeight: 600, color: 'var(--ink)' }}>
+                          {p.nombre || p.razon_social}
+                        </td>
+                        <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
+                          {p.cuit || '—'}
+                        </td>
+                        <td style={tdStyle}>{p.email_contacto || p.email}</td>
+                        <td style={tdStyle}>{p.telefono || '—'}</td>
+                        <td style={{ ...tdStyle, textAlign: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleEditProvClick(p)}
+                            style={btnSmallStyle}
+                            title="Editar"
+                            aria-label={`Editar ${p.nombre || p.razon_social}`}
+                          >
+                            <IconEdit size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {provTotalPages > 1 && (
+              <div className="dep-pagination" style={{ marginTop: '12px' }}>
+                <span>
+                  Página <strong>{formatNumberAR(provSafePage)}</strong> de{' '}
+                  <strong>{formatNumberAR(provTotalPages)}</strong> (
+                  {formatNumberAR(proveedoresFiltrados.length)} proveedores)
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="dep-btn"
+                    disabled={provSafePage <= 1}
+                    onClick={() => setProvPage((p) => Math.max(1, p - 1))}
+                  >
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    className="dep-btn"
+                    disabled={provSafePage >= provTotalPages}
+                    onClick={() => setProvPage((p) => Math.min(provTotalPages, p + 1))}
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {!loading && subTab === 'PRODUCTOS' && (
+      {!loading && subTab === 'PRODUCTOS' && puedeGestionar && (
         <div className="dep-split-catalog">
           <form onSubmit={handleSaveProducto} style={cardStyle}>
             <h3 style={formTitleStyle}>
               {editingProd ? (
                 <>
-                  <IconEdit size={16} /> Editar Producto
+                  <IconEdit size={16} /> Editar Material
                 </>
               ) : (
                 <>
-                  <IconPlus size={16} /> Nuevo Producto
+                  <IconPlus size={16} /> Nuevo Material
                 </>
               )}
             </h3>
@@ -414,8 +651,9 @@ export function GestionCatalogos() {
                 value={prodSku}
                 onChange={(e) => setProdSku(e.target.value)}
                 required
+                maxLength={60}
                 style={inputStyle}
-                placeholder="Ej: VALV-001"
+                placeholder="Ej: 60004083"
               />
             </div>
             <div style={fieldStyle}>
@@ -425,8 +663,20 @@ export function GestionCatalogos() {
                 value={prodDescripcion}
                 onChange={(e) => setProdDescripcion(e.target.value)}
                 required
+                maxLength={250}
                 style={inputStyle}
-                placeholder="Válvula Selenoide 1 pulgada"
+                placeholder="Ej: Precinto de seguridad numerado"
+              />
+            </div>
+            <div style={fieldStyle}>
+              <label style={labelStyle}>Material antiguo (SAP)</label>
+              <input
+                type="text"
+                value={prodMaterialAntiguo}
+                onChange={(e) => setProdMaterialAntiguo(e.target.value)}
+                maxLength={60}
+                style={inputStyle}
+                placeholder="Opcional — referencia anterior"
               />
             </div>
             <div style={fieldStyle}>
@@ -444,7 +694,7 @@ export function GestionCatalogos() {
             </div>
             <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
               <button type="submit" style={btnPrimaryStyle}>
-                {editingProd ? 'Guardar Cambios' : 'Crear Producto'}
+                {editingProd ? 'Guardar Cambios' : 'Crear Material'}
               </button>
               {editingProd && (
                 <button type="button" onClick={handleResetProdForm} style={btnSecondaryStyle}>
@@ -454,28 +704,56 @@ export function GestionCatalogos() {
             </div>
           </form>
 
-          <div style={tableContainerStyle}>
-            <table style={tableStyle}>
-              <thead>
-                <tr>
-                  <th style={thStyle}>SKU</th>
-                  <th style={thStyle}>Descripción</th>
-                  <th style={thStyle}>Unidad</th>
-                  <th style={{ ...thStyle, textAlign: 'right' }}>Stock</th>
-                  <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                {productosFiltrados.length === 0 ? (
+          <div>
+            <div style={tableMetaRowStyle}>
+              <span style={{ fontSize: '13px', color: 'var(--soft)' }}>
+                Mostrando{' '}
+                <strong>
+                  {formatNumberAR(prodRangeStart)}–{formatNumberAR(prodRangeEnd)}
+                </strong>{' '}
+                de <strong>{formatNumberAR(productosFiltrados.length)}</strong> materiales
+                {filtro.trim() ? ` (total en maestro: ${formatNumberAR(productos.length)})` : ''}
+              </span>
+
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--soft)' }}>
+                Por página:
+                <select
+                  value={prodPageSize}
+                  onChange={(e) => {
+                    setProdPageSize(Number(e.target.value));
+                    setProdPage(1);
+                  }}
+                  style={{ ...inputStyle, width: 'auto', padding: '4px 8px', fontSize: '13px' }}
+                >
+                  {PROD_PAGE_SIZES.map((sz) => (
+                    <option key={sz} value={sz}>
+                      {sz}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div style={tableContainerStyle}>
+              <table style={tableStyle}>
+                <thead>
                   <tr>
-                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: 'var(--soft)' }}>
-                      Sin productos coincidentes.
-                    </td>
+                    <th style={thStyle}>Código / SKU</th>
+                    <th style={thStyle}>Descripción</th>
+                    <th style={thStyle}>Material antiguo</th>
+                    <th style={thStyle}>Unidad</th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}>Acción</th>
                   </tr>
-                ) : (
-                  productosFiltrados.map((p, idx) => {
-                    const stockVal = Number(p.stock || 0);
-                    return (
+                </thead>
+                <tbody>
+                  {productosPaginados.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" style={{ ...tdStyle, textAlign: 'center', color: 'var(--soft)' }}>
+                        Sin materiales coincidentes.
+                      </td>
+                    </tr>
+                  ) : (
+                    productosPaginados.map((p, idx) => (
                       <tr
                         key={p.id}
                         style={{
@@ -488,17 +766,24 @@ export function GestionCatalogos() {
                             ...tdStyle,
                             fontWeight: 700,
                             color: 'var(--calypso-d)',
-                            fontVariantNumeric: 'tabular-nums'
+                            fontVariantNumeric: 'tabular-nums',
+                            whiteSpace: 'nowrap'
                           }}
                         >
                           {p.sku}
                         </td>
                         <td style={{ ...tdStyle, color: 'var(--ink)' }}>{p.descripcion}</td>
-                        <td style={{ ...tdStyle, color: 'var(--soft)' }}>
-                          {p.unidad_medida || 'UNIDAD'}
+                        <td
+                          style={{
+                            ...tdStyle,
+                            color: p.material_antiguo ? 'var(--ink)' : 'var(--soft)',
+                            fontVariantNumeric: 'tabular-nums'
+                          }}
+                        >
+                          {p.material_antiguo || '—'}
                         </td>
-                        <td style={{ ...tdStyle, textAlign: 'right' }}>
-                          <span style={stockBadge(stockVal)}>{formatNumberAR(stockVal)}</span>
+                        <td style={{ ...tdStyle, color: 'var(--soft)', whiteSpace: 'nowrap' }}>
+                          {p.unidad_medida || 'UNIDAD'}
                         </td>
                         <td style={{ ...tdStyle, textAlign: 'center' }}>
                           <button
@@ -512,11 +797,38 @@ export function GestionCatalogos() {
                           </button>
                         </td>
                       </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {prodTotalPages > 1 && (
+              <div className="dep-pagination" style={{ marginTop: '12px' }}>
+                <span>
+                  Página <strong>{formatNumberAR(prodSafePage)}</strong> de{' '}
+                  <strong>{formatNumberAR(prodTotalPages)}</strong>
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="dep-btn"
+                    disabled={prodSafePage <= 1}
+                    onClick={() => setProdPage((p) => Math.max(1, p - 1))}
+                  >
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    className="dep-btn"
+                    disabled={prodSafePage >= prodTotalPages}
+                    onClick={() => setProdPage((p) => Math.min(prodTotalPages, p + 1))}
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -536,6 +848,7 @@ const topBarStyle = {
 const subTabsStyle = {
   display: 'flex',
   gap: '6px',
+  flexWrap: 'wrap',
   background: 'var(--bg-surface)',
   border: '1px solid var(--line)',
   borderRadius: '9px',
@@ -576,17 +889,6 @@ const countBadge = (active) => ({
   backgroundColor: active ? 'rgba(0, 0, 0, 0.2)' : 'var(--calypso-t)',
   color: active ? 'var(--btn-primary-ink)' : 'var(--calypso-d)'
 });
-const stockBadge = (val) => ({
-  display: 'inline-block',
-  padding: '3px 9px',
-  borderRadius: '12px',
-  fontSize: '12px',
-  fontWeight: 700,
-  fontVariantNumeric: 'tabular-nums',
-  backgroundColor: val > 0 ? 'var(--badge-done-bg)' : 'var(--badge-neutral-bg)',
-  color: val > 0 ? 'var(--badge-done-ink)' : 'var(--soft)',
-  border: val > 0 ? '1px solid var(--badge-done-border)' : '1px solid var(--line)'
-});
 const cardStyle = {
   backgroundColor: 'var(--bg-surface)',
   border: '1px solid var(--line)',
@@ -603,6 +905,14 @@ const formTitleStyle = {
   color: 'var(--calypso-d)',
   fontSize: '15px',
   fontWeight: 700
+};
+const tableMetaRowStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '10px',
+  flexWrap: 'wrap',
+  marginBottom: '10px'
 };
 const tableContainerStyle = {
   backgroundColor: 'var(--bg-surface)',
@@ -636,8 +946,42 @@ const inputStyle = {
   backgroundColor: 'var(--bg-surface)',
   outline: 'none'
 };
+const pickerHeaderStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '8px',
+  flexWrap: 'wrap',
+  marginBottom: '6px'
+};
+const pickerPillStyle = {
+  padding: '3px 8px',
+  borderRadius: '12px',
+  border: '1px solid var(--line)',
+  backgroundColor: 'var(--bg-surface)',
+  color: 'var(--soft)',
+  fontSize: '12px',
+  fontWeight: 600,
+  cursor: 'pointer',
+  fontFamily: FONT
+};
+const pickerPillActiveStyle = {
+  ...pickerPillStyle,
+  backgroundColor: 'var(--calypso-t)',
+  color: 'var(--calypso-d)',
+  borderColor: 'var(--accent-border)'
+};
+const pickerSearchIconStyle = {
+  position: 'absolute',
+  left: '10px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: 'var(--soft)',
+  display: 'flex',
+  pointerEvents: 'none'
+};
 const checkListStyle = {
-  maxHeight: '170px',
+  maxHeight: '220px',
   overflowY: 'auto',
   border: '1px solid var(--line)',
   borderRadius: '8px',
@@ -646,12 +990,30 @@ const checkListStyle = {
 };
 const checkItemStyle = {
   display: 'flex',
-  alignItems: 'center',
+  alignItems: 'flex-start',
   gap: '8px',
   fontSize: '13px',
   marginBottom: '7px',
   cursor: 'pointer',
   color: 'var(--ink)'
+};
+const miniPaginationStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  gap: '8px',
+  marginTop: '8px'
+};
+const miniPageBtnStyle = {
+  padding: '4px 9px',
+  borderRadius: '6px',
+  border: '1px solid var(--line)',
+  backgroundColor: 'var(--bg-surface)',
+  color: 'var(--ink)',
+  fontSize: '12px',
+  fontWeight: 600,
+  cursor: 'pointer',
+  fontFamily: FONT
 };
 const btnPrimaryStyle = {
   display: 'inline-flex',

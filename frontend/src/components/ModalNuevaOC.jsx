@@ -1,6 +1,11 @@
 // frontend/src/components/ModalNuevaOC.jsx
 import { useEffect, useId, useState } from 'react';
-import { getProveedores, getProductosPorProveedor, createOrdenCompra } from '../services/api';
+import {
+  getProveedores,
+  getProductos,
+  getProductosPorProveedor,
+  createOrdenCompra
+} from '../services/api';
 import { getTodayISO, compareISODates } from '../utils/dates';
 import { BuscadorProducto } from './BuscadorProducto';
 import { ModalDialog } from './ModalDialog';
@@ -21,6 +26,7 @@ export function ModalNuevaOC({ isOpen, onClose, onOCCreated }) {
   const { notify } = useToast();
 
   const [proveedores, setProveedores] = useState([]);
+  const [todosProductos, setTodosProductos] = useState([]);
   const [productosProveedor, setProductosProveedor] = useState([]);
   const [loadingCatalogos, setLoadingCatalogos] = useState(false);
   const [loadingProductos, setLoadingProductos] = useState(false);
@@ -51,12 +57,12 @@ export function ModalNuevaOC({ isOpen, onClose, onOCCreated }) {
       setProductosProveedor([]);
 
       try {
-        const resProv = await getProveedores();
-        if (active && resProv.ok) {
-          setProveedores(resProv.data || []);
-        }
+        const [resProv, resProd] = await Promise.all([getProveedores(), getProductos()]);
+        if (!active) return;
+        if (resProv.ok) setProveedores(resProv.data || []);
+        if (resProd.ok) setTodosProductos(resProd.data || []);
       } catch {
-        if (active) setError('No se pudieron cargar los proveedores.');
+        if (active) setError('No se pudieron cargar los catálogos de proveedores y materiales.');
       } finally {
         if (active) setLoadingCatalogos(false);
       }
@@ -263,10 +269,10 @@ export function ModalNuevaOC({ isOpen, onClose, onOCCreated }) {
               <button
                 type="button"
                 onClick={handleAddItem}
-                disabled={!proveedorId || productosProveedor.length === 0}
+                disabled={!proveedorId || todosProductos.length === 0}
                 style={{
                   ...buttonAddStyle,
-                  opacity: !proveedorId || productosProveedor.length === 0 ? 0.5 : 1
+                  opacity: !proveedorId || todosProductos.length === 0 ? 0.5 : 1
                 }}
               >
                 <IconPlus size={15} /> Agregar Insumo
@@ -276,23 +282,34 @@ export function ModalNuevaOC({ isOpen, onClose, onOCCreated }) {
             {!proveedorId ? (
               <div style={infoBoxStyle}>
                 <IconInfo size={16} />
-                <span>Seleccioná un proveedor para cargar los insumos correspondientes.</span>
+                <span>Seleccioná un proveedor para agregar materiales (habituales o del maestro).</span>
               </div>
-            ) : productosProveedor.length === 0 && !loadingProductos ? (
+            ) : todosProductos.length === 0 && !loadingProductos ? (
               <div style={warningBoxStyle}>
                 <IconAlert size={16} />
-                <span>Este proveedor no posee productos asignados en el catálogo.</span>
+                <span>No hay materiales cargados en el catálogo todavía.</span>
               </div>
             ) : (
               <div style={{ marginBottom: '20px' }}>
+                {productosProveedor.length === 0 && !loadingProductos && (
+                  <div style={{ ...infoBoxStyle, marginBottom: '12px' }}>
+                    <IconInfo size={16} />
+                    <span>
+                      Este proveedor aún no tiene productos habituales vinculados. Podés buscar en
+                      todo el maestro de materiales; al guardar la OC se vincularán automáticamente.
+                    </span>
+                  </div>
+                )}
+
                 {items.map((item, index) => (
                   <div key={index} style={itemRowStyle}>
                     <div style={{ flex: 1 }}>
                       <label style={{ ...labelStyle, fontSize: '12px' }}>
-                        Buscar Insumo del Proveedor
+                        Material (habituales del proveedor o maestro completo)
                       </label>
                       <BuscadorProducto
-                        productos={productosProveedor}
+                        productosHabituales={productosProveedor}
+                        productos={todosProductos}
                         productoSeleccionadoId={item.producto_id}
                         onSelect={(prodId) => handleItemChange(index, 'producto_id', prodId)}
                       />
@@ -330,7 +347,7 @@ export function ModalNuevaOC({ isOpen, onClose, onOCCreated }) {
               </button>
               <button
                 type="submit"
-                disabled={submitting || !proveedorId || productosProveedor.length === 0}
+                disabled={submitting || !proveedorId || todosProductos.length === 0}
                 className="dep-btn dep-btn-primary"
               >
                 <IconSave size={16} />

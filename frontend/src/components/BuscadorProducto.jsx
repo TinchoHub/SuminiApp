@@ -1,13 +1,31 @@
-import { useState, useEffect, useRef } from 'react';
+// frontend/src/components/BuscadorProducto.jsx
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { IconSearch } from './Icon';
+import { normalizarTextoBusqueda } from '../utils/ordenesFilter';
+import { formatNumberAR } from '../utils/format';
 
-export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, disabled }) {
+const MAX_RENDERED_PER_SECTION = 40;
+
+export function BuscadorProducto({
+  productos = [],
+  productosHabituales = [],
+  productoSeleccionadoId,
+  onSelect,
+  disabled
+}) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const containerRef = useRef(null);
 
-  const productoActual = productos.find((p) => p.id === productoSeleccionadoId);
+  const productoActual = useMemo(() => {
+    return (
+      productosHabituales.find((p) => p.id === productoSeleccionadoId) ||
+      productos.find((p) => p.id === productoSeleccionadoId) ||
+      null
+    );
+  }, [productosHabituales, productos, productoSeleccionadoId]);
+
   const etiquetaActual = productoActual
     ? `[${productoActual.sku}] ${productoActual.descripcion}`
     : '';
@@ -24,17 +42,62 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const productosFiltrados = productos.filter((p) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return p.sku?.toLowerCase().includes(q) || p.descripcion?.toLowerCase().includes(q);
-  });
+  const habitualesIds = useMemo(
+    () => new Set(productosHabituales.map((p) => p.id)),
+    [productosHabituales]
+  );
+
+  const { habitualesMatches, maestroMatches } = useMemo(() => {
+    const q = normalizarTextoBusqueda(query);
+    const matches = (p) => {
+      if (!q) return true;
+      return (
+        normalizarTextoBusqueda(p.sku).includes(q) ||
+        normalizarTextoBusqueda(p.descripcion).includes(q) ||
+        normalizarTextoBusqueda(p.material_antiguo).includes(q)
+      );
+    };
+
+    const hab = productosHabituales.filter(matches);
+    const otros = productos.filter((p) => !habitualesIds.has(p.id) && matches(p));
+    return { habitualesMatches: hab, maestroMatches: otros };
+  }, [query, productosHabituales, productos, habitualesIds]);
 
   const handleSelect = (prod) => {
     setQuery(`[${prod.sku}] ${prod.descripcion}`);
-    onSelect(prod.id);
+    onSelect(prod.id, prod);
     setIsOpen(false);
   };
+
+  const tieneSeccionHabituales = productosHabituales.length > 0;
+  const hayResultados = habitualesMatches.length > 0 || maestroMatches.length > 0;
+
+  const renderOption = (prod) => (
+    <div
+      key={prod.id}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        handleSelect(prod);
+      }}
+      style={optionStyle}
+      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-alt)')}
+      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface)')}
+    >
+      <span
+        style={{
+          fontWeight: 700,
+          color: 'var(--calypso-d)',
+          fontVariantNumeric: 'tabular-nums'
+        }}
+      >
+        {prod.sku}
+      </span>
+      <span style={{ color: 'var(--ink)' }}> — {prod.descripcion}</span>
+      {prod.material_antiguo ? (
+        <span style={oldTagStyle}>Ant: {prod.material_antiguo}</span>
+      ) : null}
+    </div>
+  );
 
   return (
     <div style={{ position: 'relative', width: '100%' }} ref={containerRef}>
@@ -43,7 +106,7 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
       </span>
       <input
         type="text"
-        placeholder="Escribí SKU o nombre..."
+        placeholder="Buscá por código, descripción o mat. antiguo..."
         value={displayValue}
         disabled={disabled}
         onChange={(e) => {
@@ -76,34 +139,38 @@ export function BuscadorProducto({ productos, productoSeleccionadoId, onSelect, 
 
       {isOpen && !disabled && (
         <div style={dropdownStyle}>
-          {productosFiltrados.length === 0 ? (
+          {!hayResultados ? (
             <div style={{ padding: '12px', color: 'var(--soft)', fontSize: '13px', textAlign: 'center' }}>
-              No se encontraron productos
+              No se encontraron materiales coincidentes
             </div>
           ) : (
-            productosFiltrados.map((prod) => (
-              <div
-                key={prod.id}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  handleSelect(prod);
-                }}
-                style={optionStyle}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-alt)')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface)')}
-              >
-                <span
-                  style={{
-                    fontWeight: 700,
-                    color: 'var(--calypso-d)',
-                    fontVariantNumeric: 'tabular-nums'
-                  }}
-                >
-                  {prod.sku}
-                </span>
-                <span style={{ color: 'var(--ink)' }}> — {prod.descripcion}</span>
-              </div>
-            ))
+            <>
+              {tieneSeccionHabituales && habitualesMatches.length > 0 && (
+                <>
+                  <div style={sectionHeaderStyle}>
+                    Habituales del proveedor ({formatNumberAR(habitualesMatches.length)})
+                  </div>
+                  {habitualesMatches.slice(0, MAX_RENDERED_PER_SECTION).map(renderOption)}
+                </>
+              )}
+
+              {maestroMatches.length > 0 && (
+                <>
+                  <div style={sectionHeaderStyle}>
+                    {tieneSeccionHabituales
+                      ? `Otros del maestro (${formatNumberAR(maestroMatches.length)})`
+                      : `Maestro de materiales (${formatNumberAR(maestroMatches.length)})`}
+                  </div>
+                  {maestroMatches.slice(0, MAX_RENDERED_PER_SECTION).map(renderOption)}
+                  {maestroMatches.length > MAX_RENDERED_PER_SECTION && (
+                    <div style={moreHintStyle}>
+                      Mostrando {MAX_RENDERED_PER_SECTION} de {formatNumberAR(maestroMatches.length)}{' '}
+                      coincidencias. Escribí para afinar la búsqueda.
+                    </div>
+                  )}
+                </>
+              )}
+            </>
           )}
         </div>
       )}
@@ -128,7 +195,7 @@ const dropdownStyle = {
   left: 0,
   right: 0,
   marginTop: '6px',
-  maxHeight: '210px',
+  maxHeight: '260px',
   overflowY: 'auto',
   overflowX: 'hidden',
   backgroundColor: 'var(--bg-surface)',
@@ -138,6 +205,20 @@ const dropdownStyle = {
   zIndex: 100
 };
 
+const sectionHeaderStyle = {
+  position: 'sticky',
+  top: 0,
+  padding: '6px 12px',
+  fontSize: '11.5px',
+  fontWeight: 700,
+  textTransform: 'uppercase',
+  letterSpacing: '0.03em',
+  backgroundColor: 'var(--calypso-t)',
+  color: 'var(--calypso-d)',
+  borderBottom: '1px solid var(--accent-border)',
+  zIndex: 2
+};
+
 const optionStyle = {
   padding: '9px 12px',
   cursor: 'pointer',
@@ -145,4 +226,23 @@ const optionStyle = {
   fontSize: '13px',
   backgroundColor: 'var(--bg-surface)',
   transition: 'background .12s'
+};
+
+const oldTagStyle = {
+  display: 'inline-block',
+  marginLeft: '6px',
+  padding: '1px 6px',
+  borderRadius: '6px',
+  fontSize: '11.5px',
+  backgroundColor: 'var(--bg-surface-alt)',
+  color: 'var(--soft)',
+  border: '1px solid var(--line)'
+};
+
+const moreHintStyle = {
+  padding: '8px 12px',
+  fontSize: '12px',
+  color: 'var(--soft)',
+  textAlign: 'center',
+  backgroundColor: 'var(--bg-surface-alt)'
 };

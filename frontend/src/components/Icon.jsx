@@ -52,6 +52,7 @@ export const IconInbox = (p) => <Icon {...p} path={<><polyline points="22 12 16 
 export const IconBan = (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="10" /><path d="m4.9 4.9 14.2 14.2" /></>} />;
 export const IconHistory = (p) => <Icon {...p} path={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></>} />;
 export const IconSend = (p) => <Icon {...p} path={<><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></>} />;
+export const IconUpload = (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" /></>} />;
 export const IconMoon = (p) => <Icon {...p} path={<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />} />;
 export const IconSun = (p) => (
   <Icon

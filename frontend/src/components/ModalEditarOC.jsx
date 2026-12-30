@@ -1,6 +1,7 @@
 // frontend/src/components/ModalEditarOC.jsx
 import { useEffect, useId, useState } from 'react';
 import {
+  getProductos,
   getProductosPorProveedor,
   updateOrdenCompra,
   deleteOrdenCompra,
@@ -29,6 +30,7 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
   const titleId = useId();
   const { notify } = useToast();
 
+  const [todosProductos, setTodosProductos] = useState([]);
   const [productosCat, setProductosCat] = useState([]);
   const [loadingCat, setLoadingCat] = useState(false);
 
@@ -73,19 +75,18 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
       }
 
       const provId = oc.proveedor_id || oc.proveedores?.id;
-      if (!provId) {
-        setProductosCat([]);
-        setLoadingCat(false);
-        return;
-      }
 
       try {
-        const res = await getProductosPorProveedor(provId);
+        const [resTodos, resProv] = await Promise.all([
+          getProductos(),
+          provId ? getProductosPorProveedor(provId) : Promise.resolve({ ok: true, data: [] })
+        ]);
         if (active) {
-          setProductosCat(res.ok && Array.isArray(res.data) ? res.data : []);
+          setTodosProductos(resTodos.ok && Array.isArray(resTodos.data) ? resTodos.data : []);
+          setProductosCat(resProv.ok && Array.isArray(resProv.data) ? resProv.data : []);
         }
       } catch {
-        if (active) setError('No se pudieron cargar los productos del proveedor.');
+        if (active) setError('No se pudieron cargar los materiales del catálogo.');
       } finally {
         if (active) setLoadingCat(false);
       }
@@ -123,7 +124,8 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
     setItems((prev) => {
       const updated = [...prev];
       if (field === 'producto_id') {
-        const prod = productosCat.find((p) => p.id === value);
+        const prod =
+          productosCat.find((p) => p.id === value) || todosProductos.find((p) => p.id === value);
         updated[index] = {
           ...updated[index],
           producto_id: value,
@@ -331,18 +333,18 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
                     <button
                       type="button"
                       onClick={handleAddItem}
-                      disabled={productosCat.length === 0}
-                      style={{ ...buttonAddStyle, opacity: productosCat.length === 0 ? 0.5 : 1 }}
+                      disabled={todosProductos.length === 0}
+                      style={{ ...buttonAddStyle, opacity: todosProductos.length === 0 ? 0.5 : 1 }}
                     >
                       <IconPlus size={15} /> Agregar Producto
                     </button>
                   )}
                 </div>
 
-                {productosCat.length === 0 ? (
+                {todosProductos.length === 0 ? (
                   <div style={warningBoxStyle}>
                     <IconAlert size={16} />
-                    <span>Este proveedor no tiene productos vinculados en el catálogo.</span>
+                    <span>No hay materiales cargados en el catálogo todavía.</span>
                   </div>
                 ) : (
                   <div style={{ marginBottom: '20px' }}>
@@ -353,10 +355,11 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
                         <div key={item.id || index} style={itemRowStyle}>
                           <div style={{ flex: 1 }}>
                             <label style={{ ...labelStyle, fontSize: '12px' }}>
-                              Buscar SKU / Insumo del Proveedor
+                              Material (habituales del proveedor o maestro completo)
                             </label>
                             <BuscadorProducto
-                              productos={productosCat}
+                              productosHabituales={productosCat}
+                              productos={todosProductos}
                               productoSeleccionadoId={item.producto_id}
                               onSelect={(prodId) => handleItemChange(index, 'producto_id', prodId)}
                               disabled={yaRecibido > 0 || estaCerrada}
@@ -458,7 +461,7 @@ export function ModalEditarOC({ isOpen, onClose, oc, onOCUpdated }) {
                     {!estaCerrada && (
                       <button
                         type="submit"
-                        disabled={submitting || deleting || productosCat.length === 0}
+                        disabled={submitting || deleting || todosProductos.length === 0}
                         className="dep-btn dep-btn-primary"
                       >
                         <IconSave size={16} />

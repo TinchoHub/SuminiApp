@@ -80,6 +80,28 @@ export const getProductos = async () => (await api.get('/productos')).data;
 export const createProducto = async (data) => (await api.post('/productos', data)).data;
 export const updateProducto = async (id, data) => (await api.put(`/productos/${id}`, data)).data;
 
+export const previewImportarProductos = async (file, mapeo = null) => {
+  const formData = new FormData();
+  formData.append('archivo', file);
+  if (mapeo) {
+    formData.append('mapeo', JSON.stringify(mapeo));
+  }
+  return (await api.post('/productos/importar/preview', formData, { timeout: 60000 })).data;
+};
+
+export const confirmarImportarProductos = async (file, archivoHash, mapeo = null) => {
+  const formData = new FormData();
+  formData.append('archivo', file);
+  formData.append('archivo_hash', archivoHash);
+  if (mapeo) {
+    formData.append('mapeo', JSON.stringify(mapeo));
+  }
+  return (await api.post('/productos/importar/confirmar', formData, { timeout: 60000 })).data;
+};
+
+export const getImportacionesProductos = async () =>
+  (await api.get('/productos/importaciones')).data;
+
 // --- ENDPOINTS ÓRDENES DE COMPRA ---
 export const getOrdenesCompra = async (params = {}) =>
   (await api.get('/ordenes-compra', { params })).data;

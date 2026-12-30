@@ -431,7 +431,7 @@ export function createOrdenesRouter({
         estadoNorm === ESTADOS_OC.ENTREGADO_TOTAL
       ) {
         throw new AppError(
-          'No se puede eliminar una Orden de Compra con mercadería ya recibida (afectaría el stock). Usá la opción "Anular" si querés cerrarla.',
+          'No se puede eliminar una Orden de Compra que ya tiene recepciones registradas. Usá la opción "Anular" si querés cerrarla.',
           409
         );
       }

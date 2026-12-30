@@ -113,7 +113,7 @@ const TABS = [
     icon: IconGrid,
     permiso: 'CATALOGOS_GESTION',
     title: 'Catálogos',
-    sub: 'Productos, stock y proveedores registrados en el sistema.'
+    sub: 'Maestro de materiales (SAP) y proveedores registrados en el sistema.'
   },
   {
     id: 'CONFIGURACION',
@@ -513,7 +513,13 @@ export default function App() {
   const rol = userPerfil?.rol || 'SIN_ROL';
   const nombreUsuario = userPerfil?.nombre || session.user.email;
 
-  const tabsVisibles = TABS.filter((t) => tienePermiso(t.permiso));
+  const puedeGestionarCatalogos = tienePermiso('CATALOGOS_GESTION');
+  const puedeImportarMateriales = tienePermiso('CATALOGOS_IMPORTAR');
+  const tabsVisibles = TABS.filter((t) =>
+    t.id === 'CATALOGOS'
+      ? puedeGestionarCatalogos || puedeImportarMateriales
+      : tienePermiso(t.permiso)
+  );
   const currentTab =
     tabsVisibles.find((t) => location.pathname.startsWith(t.path)) || tabsVisibles[0] || TABS[0];
   const defaultPath = tabsVisibles[0]?.path || '/ordenes';
@@ -1120,8 +1126,11 @@ export default function App() {
             <Route
               path="/catalogos"
               element={
-                tienePermiso('CATALOGOS_GESTION') ? (
-                  <GestionCatalogos />
+                puedeGestionarCatalogos || puedeImportarMateriales ? (
+                  <GestionCatalogos
+                    puedeGestionar={puedeGestionarCatalogos}
+                    puedeImportar={puedeImportarMateriales}
+                  />
                 ) : (
                   <Navigate to={defaultPath} replace />
                 )
