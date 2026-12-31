@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { asyncHandler, AppError } from '../utils/errors.js';
 import { proveedorSchema, proveedorUpdateSchema } from '../utils/validators.js';
+import { fetchAllByRange } from '../utils/supabaseRange.js';
 
+export const PROVEEDORES_PAGE_SIZE = 1000;
+export const MAX_PROVEEDORES_FETCH = 10000;
 export const VINCULOS_PAGE_SIZE = 1000;
 export const MAX_VINCULOS_FETCH = 25000;
 export const VINCULOS_MUTATION_BATCH_SIZE = 500;
@@ -122,19 +125,31 @@ async function quitarVinculosEnLotes(supabase, proveedorId, productoIds) {
 export function createProveedoresRouter({ supabase, autenticarUsuario, verificarPermiso }) {
   const router = Router();
 
-  // GET: Listar proveedores (disponible para cualquier usuario autenticado que cree/vea OCs)
+  // GET: Listar proveedores por rangos (evita truncado de PostgREST en 1.000 filas)
   router.get(
     '/',
     autenticarUsuario,
     asyncHandler(async (_req, res) => {
-      const { data, error } = await supabase
-        .from('proveedores')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const data = await fetchAllByRange({
+        buildQuery: () =>
+          supabase
+            .from('proveedores')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true }),
+        buildProbeQuery: () =>
+          supabase
+            .from('proveedores')
+            .select('id')
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: true }),
+        pageSize: PROVEEDORES_PAGE_SIZE,
+        maxRows: MAX_PROVEEDORES_FETCH,
+        errorMessage: 'Error al obtener proveedores.',
+        overflowMessage: `El listado de proveedores supera el límite máximo soportado (${MAX_PROVEEDORES_FETCH.toLocaleString('es-AR')}). No se puede devolver una lista incompleta.`
+      });
 
-      if (error) throw new AppError(error.message || 'Error al obtener proveedores.', 500);
-
-      const proveedoresNormalizados = (data || []).map((p) => ({
+      const proveedoresNormalizados = data.map((p) => ({
         ...p,
         nombre: p.nombre || p.razon_social || 'Sin nombre',
         razon_social: p.razon_social || p.nombre || 'Sin nombre',

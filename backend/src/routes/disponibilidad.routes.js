@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { asyncHandler, AppError } from '../utils/errors.js';
+import { fetchAllByRange } from '../utils/supabaseRange.js';
 import {
   disponibilidadUpdateSchema,
   isoDateSchema,
@@ -366,9 +367,28 @@ export function createDisponibilidadRouter({ supabase, autenticarUsuario, verifi
       const parsedDesde = desde ? isoDateSchema.parse(String(desde)) : null;
       const parsedHasta = hasta ? isoDateSchema.parse(String(hasta)) : null;
 
-      let query = supabase
-        .from('turnos')
-        .select(`
+      const buildTurnosQuery = (selectExpr) => {
+        let query = supabase
+          .from('turnos')
+          .select(selectExpr)
+          .order('fecha_turno', { ascending: true })
+          .order('hora_inicio', { ascending: true })
+          .order('id', { ascending: true });
+
+        if (parsedDesde) {
+          query = query.gte('fecha_turno', parsedDesde);
+        }
+
+        if (parsedHasta) {
+          query = query.lte('fecha_turno', parsedHasta);
+        }
+        return query;
+      };
+
+      const MAX_TURNOS_FETCH = 10000;
+      const data = await fetchAllByRange({
+        buildQuery: () =>
+          buildTurnosQuery(`
           *,
           ordenes_compra (
             id,
@@ -376,23 +396,15 @@ export function createDisponibilidadRouter({ supabase, autenticarUsuario, verifi
             estado,
             proveedores (id, nombre)
           )
-        `)
-        .order('fecha_turno', { ascending: true })
-        .order('hora_inicio', { ascending: true });
-
-      if (parsedDesde) {
-        query = query.gte('fecha_turno', parsedDesde);
-      }
-
-      if (parsedHasta) {
-        query = query.lte('fecha_turno', parsedHasta);
-      }
-
-      const { data, error } = await query;
-      if (error) throw new AppError(error.message, 500);
+        `),
+        buildProbeQuery: () => buildTurnosQuery('id'),
+        maxRows: MAX_TURNOS_FETCH,
+        errorMessage: 'Error al obtener turnos del calendario.',
+        overflowMessage: `El listado de turnos supera el límite máximo soportado (${MAX_TURNOS_FETCH.toLocaleString('es-AR')}). Acotá el rango de fechas para evitar una lista incompleta.`
+      });
 
       // Excluir turnos pertenecientes a OCs anuladas
-      const turnosActivos = (data || []).filter(
+      const turnosActivos = data.filter(
         (t) => t.estado !== 'CANCELADO' && t.ordenes_compra?.estado !== 'ANULADA'
       );
 
